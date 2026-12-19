@@ -50,6 +50,12 @@ import {
 import {
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
+  ScatterChart,
+  Scatter,
+  ZAxis,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -2127,6 +2133,95 @@ function App() {
   const PolicyIcon =
     categoryIcons[selectedPolicy?.category] || SlidersHorizontal;
 
+  /* RICH CHART DATASETS (DONUT, SCATTER PLOT, INCOME EQUITY, EXPERIMENTS) */
+  const DONUT_COLORS = {
+    Bus: "#4f46e5",
+    Walking: "#10b981",
+    Rickshaw: "#f59e0b",
+    "RideShare / Other": "#8b5cf6"
+  };
+
+  const donutData = useMemo(() => {
+    const dist = simResults?.transport_current || {
+      Bus: 108,
+      Walking: 39,
+      Rickshaw: 29,
+      Other: 24
+    };
+    return [
+      { name: "Bus", value: Number(dist.Bus ?? 0), color: DONUT_COLORS.Bus },
+      { name: "Walking", value: Number(dist.Walking ?? 0), color: DONUT_COLORS.Walking },
+      { name: "Rickshaw", value: Number(dist.Rickshaw ?? 0), color: DONUT_COLORS.Rickshaw },
+      { name: "RideShare / Other", value: Number(dist.Other ?? 0), color: DONUT_COLORS["RideShare / Other"] }
+    ].filter((d) => d.value > 0);
+  }, [simResults]);
+
+  const scatterByMode = useMemo(() => {
+    const groups = { Bus: [], Walking: [], Rickshaw: [], RideShare: [] };
+    for (const c of citizens) {
+      const mode = c.transport === "Car" || c.transport === "Carpool" ? "RideShare" : (groups[c.transport] ? c.transport : "RideShare");
+      const cost =
+        c.daily_transport_cost != null
+          ? Number(c.daily_transport_cost)
+          : mode === "Bus"
+            ? appliedBusFare * 2
+            : mode === "Walking"
+              ? 0
+              : mode === "Rickshaw"
+                ? 240
+                : 90;
+      groups[mode].push({
+        name: c.name,
+        occupation: c.occupation,
+        income: Math.round(Number(c.monthly_income || 0) / 1000),
+        rawIncome: Number(c.monthly_income || 0),
+        dailyCost: Number(cost.toFixed(1)),
+        budget: Number(c.daily_budget || 0),
+        mode
+      });
+    }
+    return groups;
+  }, [citizens, appliedBusFare]);
+
+  const incomeBracketData = useMemo(() => {
+    const buckets = {
+      "Low (≤25k)": { costSum: 0, budgetSum: 0, count: 0 },
+      "Middle (25k–65k)": { costSum: 0, budgetSum: 0, count: 0 },
+      "High (>65k)": { costSum: 0, budgetSum: 0, count: 0 }
+    };
+    for (const c of citizens) {
+      const inc = Number(c.monthly_income || 0);
+      const key = inc <= 25000 ? "Low (≤25k)" : inc <= 65000 ? "Middle (25k–65k)" : "High (>65k)";
+      const cost =
+        c.daily_transport_cost != null
+          ? Number(c.daily_transport_cost)
+          : c.transport === "Bus"
+            ? appliedBusFare * 2
+            : c.transport === "Walking"
+              ? 0
+              : 120;
+      buckets[key].costSum += cost;
+      buckets[key].budgetSum += Number(c.daily_budget || 0);
+      buckets[key].count += 1;
+    }
+    return Object.entries(buckets).map(([group, b]) => ({
+      group,
+      avgBudget: b.count ? Number((b.budgetSum / b.count).toFixed(1)) : 0,
+      avgDailyCost: b.count ? Number((b.costSum / b.count).toFixed(1)) : 0,
+      citizens: b.count
+    }));
+  }, [citizens, appliedBusFare]);
+
+  const experimentChartData = useMemo(
+    () =>
+      experimentCards.map((c) => ({
+        name: c.id === "baseline" ? "Exp 1: Baseline" : c.id === "improved" ? "Exp 2: Improved" : "Exp 3: CSP OFF",
+        utility: typeof c.utility === "number" ? c.utility : 0,
+        violations: typeof c.violations === "number" ? c.violations : 0
+      })),
+    [experimentCards]
+  );
+
   const busPolicy = policies.find((p) => p.id === 1) || initialPolicies[0];
   const totalPop = simResults?.total_citizens ?? health?.total_citizens ?? citizens.length;
   const pctOf = (n) => (totalPop > 0 ? ((Number(n || 0) / totalPop) * 100).toFixed(1) : "0.0");
@@ -2420,6 +2515,70 @@ function App() {
                         {comparison?.agents?.improved?.csp_violations ?? "—"}
                       </strong>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dashboard-charts-row">
+                <div className="premium-chart-card">
+                  <div className="chart-card-head">
+                    <div>
+                      <h4>Live Transport Mode Distribution</h4>
+                      <p>Real-time modal split across all {totalPop} citizens</p>
+                    </div>
+                    <span className="chart-mini-pill">Donut</span>
+                  </div>
+                  <div className="mini-chart-box donut-wrap">
+                    <ResponsiveContainer width="100%" height={240}>
+                      <PieChart>
+                        <Pie
+                          data={donutData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={62}
+                          outerRadius={92}
+                          paddingAngle={4}
+                          stroke="none"
+                        >
+                          {donutData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(val, name) => [`${val} citizens (${pctOf(val)}%)`, name]}
+                        />
+                        <Legend verticalAlign="bottom" height={28} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="donut-center-label">
+                      <strong>{totalPop}</strong>
+                      <span>Citizens</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="premium-chart-card">
+                  <div className="chart-card-head">
+                    <div>
+                      <h4>Affordability by Income Bracket</h4>
+                      <p>Average Daily Budget vs. Actual Daily Commute Cost (PKR)</p>
+                    </div>
+                    <span className="chart-mini-pill">Equity</span>
+                  </div>
+                  <div className="mini-chart-box">
+                    <ResponsiveContainer width="100%" height={240}>
+                      <BarChart data={incomeBracketData} barGap={6}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="group" tick={{ fontSize: 12, fill: "#475569" }} />
+                        <YAxis tick={{ fontSize: 12, fill: "#475569" }} unit=" Rs" />
+                        <Tooltip formatter={(val) => `Rs. ${val}`} />
+                        <Legend />
+                        <Bar dataKey="avgBudget" name="Avg Daily Budget" fill="#10b981" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="avgDailyCost" name="Avg Daily Cost" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
               </div>
@@ -3310,41 +3469,159 @@ function App() {
               )}
             </div>
 
-            <div className="chart-container">
+            <div className="analytics-2col-grid">
+              {/* 1. Before vs After Transport Mode Bar Chart */}
+              <div className="premium-chart-card">
+                <div className="chart-card-head">
+                  <div>
+                    <h4>Before vs. After Transport Modes</h4>
+                    <p>Mode shift from baseline (Rs. {baselineBusFare}) to current state</p>
+                  </div>
+                  <span className="chart-mini-pill">Bar Chart</span>
+                </div>
+                <div className="chart-container" style={{ height: 290 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={impactData} barGap={8}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="group" tick={{ fontSize: 12, fill: "#475569" }} />
+                      <YAxis tick={{ fontSize: 12, fill: "#475569" }} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar
+                        dataKey="before"
+                        name={`Baseline (Rs. ${baselineBusFare})`}
+                        fill="#6366f1"
+                        radius={[6, 6, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="after"
+                        name={
+                          lastPolicyResponse?.status === "rejected"
+                            ? `Proposed Rs. ${lastPolicyResponse.new_fare} (CSP Blocked)`
+                            : `Current (${lastPolicyResponse?.policy || `Rs. ${appliedBusFare}`})`
+                        }
+                        fill="#f97316"
+                        radius={[6, 6, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
 
-              <ResponsiveContainer width="100%" height="100%">
+              {/* 2. Live Transport Mode Share Donut Chart */}
+              <div className="premium-chart-card">
+                <div className="chart-card-head">
+                  <div>
+                    <h4>Current Modal Share Breakdown</h4>
+                    <p>Proportional share of Bus, Walking, Rickshaw &amp; RideShare</p>
+                  </div>
+                  <span className="chart-mini-pill">Donut Chart</span>
+                </div>
+                <div className="chart-container donut-wrap" style={{ height: 290 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={donutData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="48%"
+                        innerRadius={70}
+                        outerRadius={105}
+                        paddingAngle={4}
+                        stroke="none"
+                      >
+                        {donutData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(val, name) => [`${val} citizens (${pctOf(val)}%)`, name]} />
+                      <Legend verticalAlign="bottom" height={32} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="donut-center-label">
+                    <strong>{totalPop}</strong>
+                    <span>Citizens</span>
+                  </div>
+                </div>
+              </div>
 
-                <BarChart data={impactData} barGap={8}>
+              {/* 3. Scatter Plot: Monthly Income vs Daily Commute Cost (All 200 Citizens) */}
+              <div className="premium-chart-card">
+                <div className="chart-card-head">
+                  <div>
+                    <h4>Income vs. Daily Commute Cost (200 Citizens)</h4>
+                    <p>Each dot represents one citizen colored by active transport mode</p>
+                  </div>
+                  <span className="chart-mini-pill">Scatter Plot</span>
+                </div>
+                <div className="chart-container" style={{ height: 300 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        type="number"
+                        dataKey="income"
+                        name="Monthly Income"
+                        unit="k"
+                        tick={{ fontSize: 12, fill: "#475569" }}
+                      />
+                      <YAxis
+                        type="number"
+                        dataKey="dailyCost"
+                        name="Daily Cost"
+                        unit=" Rs"
+                        tick={{ fontSize: 12, fill: "#475569" }}
+                      />
+                      <ZAxis type="number" dataKey="budget" range={[45, 130]} name="Daily Budget" />
+                      <Tooltip
+                        cursor={{ strokeDasharray: "3 3" }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload?.length) return null;
+                          const pt = payload[0].payload;
+                          return (
+                            <div className="custom-scatter-tooltip">
+                              <strong>{pt.name} ({pt.occupation})</strong>
+                              <div>Mode: <span>{pt.mode}</span></div>
+                              <div>Income: <span>Rs. {pt.rawIncome.toLocaleString()}/mo</span></div>
+                              <div>Daily Cost: <span>Rs. {pt.dailyCost}</span> · Budget: <span>Rs. {pt.budget}</span></div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Legend />
+                      <Scatter name="Bus" data={scatterByMode.Bus} fill="#4f46e5" fillOpacity={0.78} />
+                      <Scatter name="Walking" data={scatterByMode.Walking} fill="#10b981" fillOpacity={0.82} />
+                      <Scatter name="Rickshaw" data={scatterByMode.Rickshaw} fill="#f59e0b" fillOpacity={0.82} />
+                      <Scatter name="RideShare" data={scatterByMode.RideShare} fill="#8b5cf6" fillOpacity={0.78} />
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
 
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-
-                  <XAxis dataKey="group" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-
-                  <Bar
-                    dataKey="before"
-                    name={`Baseline (Rs. ${baselineBusFare})`}
-                    fill="#9c8be8"
-                    radius={[6, 6, 0, 0]}
-                  />
-
-                  <Bar
-                    dataKey="after"
-                    name={
-                      lastPolicyResponse?.status === "rejected"
-                        ? `Proposed Rs. ${lastPolicyResponse.new_fare} (Blocked by CSP)`
-                        : `Current (Rs. ${appliedBusFare})`
-                    }
-                    fill="#f29a72"
-                    radius={[6, 6, 0, 0]}
-                  />
-
-                </BarChart>
-
-              </ResponsiveContainer>
-
+              {/* 4. Income Bracket Budget vs Cost Equity Chart */}
+              <div className="premium-chart-card">
+                <div className="chart-card-head">
+                  <div>
+                    <h4>Income Bracket Affordability Equity</h4>
+                    <p>Comparing Avg Daily Budget vs. Avg Daily Cost by income group</p>
+                  </div>
+                  <span className="chart-mini-pill">Group Equity</span>
+                </div>
+                <div className="chart-container" style={{ height: 300 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={incomeBracketData} barGap={8}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="group" tick={{ fontSize: 12, fill: "#475569" }} />
+                      <YAxis tick={{ fontSize: 12, fill: "#475569" }} unit=" Rs" />
+                      <Tooltip formatter={(val) => `Rs. ${val}`} />
+                      <Legend />
+                      <Bar dataKey="avgBudget" name="Avg Daily Budget" fill="#10b981" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="avgDailyCost" name="Avg Daily Cost" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             </div>
 
             <p className="chart-note">
@@ -3396,6 +3673,31 @@ function App() {
               </button>
             </div>
           </div>
+
+          {experimentChartData.length > 0 && (
+            <div className="premium-chart-card" style={{ marginBottom: 20 }}>
+              <div className="chart-card-head">
+                <div>
+                  <h4>Experiment Benchmark: Utility Score vs. CSP Violations</h4>
+                  <p>Higher Utility + Zero CSP Violations proves self-improvement effectiveness</p>
+                </div>
+                <span className="chart-mini-pill">Comparison</span>
+              </div>
+              <div style={{ width: "100%", height: 260 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={experimentChartData} barGap={10}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#475569" }} />
+                    <YAxis tick={{ fontSize: 12, fill: "#475569" }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="utility" name="Utility Score (0–100)" fill="#4f46e5" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="violations" name="CSP Violations" fill="#ef4444" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
 
           <div className="experiment-grid">
             {experimentCards.length > 0 ? (
