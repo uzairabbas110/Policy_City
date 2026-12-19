@@ -25,6 +25,11 @@ class PolicyCityModels:
         self.clustering = joblib.load(required["clustering"])
         self.classifier = joblib.load(required["classifier"])
         self.regressor = joblib.load(required["regressor"])
+        # Avoid per-call threadpool overhead on single-row API predictions
+        if hasattr(self.classifier, "named_steps") and "model" in self.classifier.named_steps:
+            self.classifier.named_steps["model"].n_jobs = 1
+        if hasattr(self.regressor, "named_steps") and "model" in self.regressor.named_steps:
+            self.regressor.named_steps["model"].n_jobs = 1
 
     @staticmethod
     def _normalise_profile(citizen, bus_fare=50):
@@ -41,7 +46,11 @@ class PolicyCityModels:
         profile.setdefault("daily_budget", 100)
         profile.setdefault("commute_distance_km", 3.0)
         profile.setdefault("commute_days_per_month", 22)
-        profile.setdefault("accessibility_need", False)
+        raw_access = profile.get("accessibility_need", False)
+        if isinstance(raw_access, str):
+            profile["accessibility_need"] = raw_access.strip().lower() in ("true", "1", "yes")
+        else:
+            profile["accessibility_need"] = bool(raw_access)
         profile["policy_bus_fare"] = float(bus_fare)
         return profile
 
