@@ -88,3 +88,43 @@ class PolicyCityModels:
 def get_models():
     """Cached singleton for API/backend use."""
     return PolicyCityModels()
+
+
+def models_available() -> bool:
+    """Check whether the trained ML models are available."""
+    try:
+        get_models()
+        return True
+    except Exception:
+        return False
+
+
+def predict_transport(citizen, bus_fare):
+    """Backend adapter for transport prediction."""
+    res = get_models().predict_transport(citizen, bus_fare)
+
+    return {
+        "transport": res["predicted_transport"],
+        **res
+    }
+
+
+def predict_daily_expense(citizen, transport, bus_fare) -> float:
+    """Return estimated daily transport expense in PKR."""
+    monthly_expense = get_models().estimate_transport_expense(
+        citizen,
+        bus_fare,
+        transport_choice=transport
+    )
+
+    commute_days = citizen.get("commute_days_per_month", 22) or 22
+
+    return float(monthly_expense) / float(commute_days)
+
+
+def predict_cluster(citizen) -> int:
+    """Return the citizen's assigned cluster ID."""
+    result = get_models().assign_clusters([citizen])
+
+    return int(result[0]["cluster_id"])
+
