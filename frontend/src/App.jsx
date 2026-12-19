@@ -129,8 +129,8 @@ function TrafficVehicle({ url, startX, lane, speed, height }) {
 
     clone.traverse((child) => {
       if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+        child.castShadow = false;
+        child.receiveShadow = false;
       }
     });
 
@@ -161,9 +161,49 @@ function TrafficVehicle({ url, startX, lane, speed, height }) {
   );
 }
 
+useGLTF.preload("/models/bus.glb");
+useGLTF.preload("/models/car.glb");
+
 /* =====================================================
-   BUILDINGS
+   BUILDINGS (PROCEDURAL WINDOW TEXTURES — 1 DRAW CALL)
 ===================================================== */
+
+const _facadeTextureCache = new Map();
+
+function getFacadeTexture(color, glass, columns, rows) {
+  const key = `${color}|${glass}|${columns}|${rows}`;
+  if (_facadeTextureCache.has(key)) {
+    return _facadeTextureCache.get(key);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const padX = canvas.width / columns;
+  const padY = (canvas.height * 0.88) / rows;
+  const winW = padX * 0.62;
+  const winH = padY * 0.56;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < columns; c++) {
+      const x = c * padX + (padX - winW) * 0.5;
+      const y = canvas.height * 0.06 + r * padY + (padY - winH) * 0.5;
+      // Subtle warm-lit window accents for crisp realism
+      ctx.fillStyle = (r * 7 + c * 3) % 11 === 0 ? "#9ec5e6" : glass;
+      ctx.fillRect(x, y, winW, winH);
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  _facadeTextureCache.set(key, texture);
+  return texture;
+}
 
 function CityBuilding({
   position,
@@ -174,125 +214,59 @@ function CityBuilding({
   glass = "#263d50",
   style = 0
 }) {
-  const windows = [];
-  const columns = Math.max(2, Math.floor(width / 1.4));
-  const rows = Math.max(2, Math.floor(height / 2.2));
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const x = -width / 2 + ((col + 0.5) * width) / columns;
-      const y = 1.4 + row * ((height - 2) / rows);
-      const windowWidth = (width / columns) * 0.68;
-
-      windows.push(
-        <mesh key={`front-${row}-${col}`} position={[x, y, depth / 2 + 0.035]}>
-          <planeGeometry args={[windowWidth, 1.15]} />
-          <meshStandardMaterial color={glass} metalness={0.55} roughness={0.22} />
-        </mesh>
-      );
-
-      windows.push(
-        <mesh
-          key={`back-${row}-${col}`}
-          position={[x, y, -depth / 2 - 0.035]}
-          rotation={[0, Math.PI, 0]}
-        >
-          <planeGeometry args={[windowWidth, 1.15]} />
-          <meshStandardMaterial color={glass} metalness={0.55} roughness={0.22} />
-        </mesh>
-      );
-    }
-  }
-
-  const sideColumns = Math.max(2, Math.floor(depth / 1.5));
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < sideColumns; col++) {
-      const z = -depth / 2 + ((col + 0.5) * depth) / sideColumns;
-      const y = 1.4 + row * ((height - 2) / rows);
-      const windowWidth = (depth / sideColumns) * 0.68;
-
-      windows.push(
-        <mesh
-          key={`right-${row}-${col}`}
-          position={[width / 2 + 0.035, y, z]}
-          rotation={[0, Math.PI / 2, 0]}
-        >
-          <planeGeometry args={[windowWidth, 1.15]} />
-          <meshStandardMaterial color={glass} metalness={0.55} />
-        </mesh>
-      );
-
-      windows.push(
-        <mesh
-          key={`left-${row}-${col}`}
-          position={[-width / 2 - 0.035, y, z]}
-          rotation={[0, -Math.PI / 2, 0]}
-        >
-          <planeGeometry args={[windowWidth, 1.15]} />
-          <meshStandardMaterial color={glass} metalness={0.55} />
-        </mesh>
-      );
-    }
-  }
+  const materials = useMemo(() => {
+    const cols = Math.max(3, Math.floor(width / 1.8));
+    const rows = Math.max(4, Math.floor(height / 2.4));
+    const facadeTex = getFacadeTexture(color, glass, cols, rows);
+    const sideMat = new THREE.MeshStandardMaterial({
+      map: facadeTex,
+      roughness: style === 1 ? 0.35 : 0.65,
+      metalness: style === 1 ? 0.35 : 0.12
+    });
+    const roofMat = new THREE.MeshStandardMaterial({
+      color: "#6b7780",
+      roughness: 0.8
+    });
+    // Box face order: +x, -x, +y (roof), -y (bottom), +z, -z
+    return [sideMat, sideMat, roofMat, roofMat, sideMat, sideMat];
+  }, [color, glass, width, height, style]);
 
   return (
     <group position={position}>
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+      <mesh position={[0, height / 2, 0]} material={materials} castShadow receiveShadow>
         <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial
-          color={color}
-          roughness={style === 1 ? 0.3 : 0.7}
-          metalness={style === 1 ? 0.45 : 0.12}
-        />
       </mesh>
 
-      <mesh position={[0, 1, 0]} castShadow>
-        <boxGeometry args={[width + 0.35, 2, depth + 0.35]} />
+      <mesh position={[0, 1, 0]}>
+        <boxGeometry args={[width + 0.3, 2, depth + 0.3]} />
         <meshStandardMaterial color="#68747c" />
       </mesh>
-
-      {windows}
 
       <mesh position={[0, height + 0.35, 0]}>
         <boxGeometry args={[width * 0.55, 0.7, depth * 0.55]} />
         <meshStandardMaterial color="#626e77" />
-      </mesh>
-
-      <mesh position={[width * 0.25, height + 1, depth * 0.2]}>
-        <boxGeometry args={[1.1, 0.65, 1.1]} />
-        <meshStandardMaterial color="#747d83" />
       </mesh>
     </group>
   );
 }
 
 /* =====================================================
-   TREES AND GREEN SPACES
+   TREES AND GREEN SPACES (SHARED LOW-POLY GEOMETRIES)
 ===================================================== */
+
+const TREE_TRUNK_GEO = new THREE.CylinderGeometry(0.16, 0.27, 3.6, 7);
+const TREE_CANOPY_MAIN_GEO = new THREE.IcosahedronGeometry(1.55, 1);
+const TREE_CANOPY_SUB_GEO = new THREE.IcosahedronGeometry(1.05, 0);
+const TREE_TRUNK_MAT = new THREE.MeshStandardMaterial({ color: "#57402e", roughness: 0.95 });
+const TREE_LEAF_MAIN_MAT = new THREE.MeshStandardMaterial({ color: "#345a40", roughness: 1 });
+const TREE_LEAF_SUB_MAT = new THREE.MeshStandardMaterial({ color: "#416b49", roughness: 1 });
 
 function RealisticTree({ position, scale = 1 }) {
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 1.8, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.27, 3.6, 12]} />
-        <meshStandardMaterial color="#57402e" />
-      </mesh>
-
-      <mesh position={[0, 4, 0]} castShadow>
-        <icosahedronGeometry args={[1.55, 2]} />
-        <meshStandardMaterial color="#345a40" roughness={1} />
-      </mesh>
-
-      <mesh position={[0.65, 4.35, 0.2]}>
-        <icosahedronGeometry args={[1.05, 2]} />
-        <meshStandardMaterial color="#416b49" roughness={1} />
-      </mesh>
-
-      <mesh position={[-0.65, 4.25, -0.15]}>
-        <icosahedronGeometry args={[1.1, 2]} />
-        <meshStandardMaterial color="#294d38" roughness={1} />
-      </mesh>
+      <mesh position={[0, 1.8, 0]} geometry={TREE_TRUNK_GEO} material={TREE_TRUNK_MAT} />
+      <mesh position={[0, 4, 0]} geometry={TREE_CANOPY_MAIN_GEO} material={TREE_LEAF_MAIN_MAT} />
+      <mesh position={[0.6, 4.3, 0.2]} geometry={TREE_CANOPY_SUB_GEO} material={TREE_LEAF_SUB_MAT} />
     </group>
   );
 }
@@ -1073,13 +1047,13 @@ function CityScene({
         position={[35, 55, 25]}
         intensity={2.1}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-left={-85}
         shadow-camera-right={85}
         shadow-camera-top={85}
         shadow-camera-bottom={-85}
-        shadow-bias={-0.0002}
+        shadow-bias={-0.0003}
       />
 
       <CityRoads />
@@ -2328,9 +2302,10 @@ function App() {
               <Canvas
                 shadows
                 camera={{ position: [44, 38, 52], fov: 42 }}
-                dpr={[1, 1.5]}
+                dpr={[1, 1.25]}
                 gl={{
                   antialias: true,
+                  powerPreference: "high-performance",
                   toneMapping: THREE.ACESFilmicToneMapping
                 }}
               >

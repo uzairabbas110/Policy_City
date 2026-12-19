@@ -271,6 +271,8 @@ class CitySimulation:
         with self._lock:
             self.ensure_loaded()
             engine = self.engine()
+            if hasattr(engine, "_warm_expense_cache"):
+                engine._warm_expense_cache(self._citizens, (self.current_fare,))
             views = [self._view(c, engine) for c in self._citizens]
         if wanted:
             views = [v for v in views if v.transport == wanted]
@@ -285,6 +287,8 @@ class CitySimulation:
 
     # ---------------------------- helpers ----------------------------- #
     def _average_cost(self, engine: Engine, modes: Mapping[int, str], fare: float) -> Optional[float]:
+        if hasattr(engine, "_warm_expense_cache"):
+            engine._warm_expense_cache(self._citizens, (fare,))
         costs = [engine.expense(c, modes[c.citizen_id], fare) for c in self._citizens]
         known = [x for x in costs if x is not None]
         return round(sum(known) / len(known), 2) if known else None
