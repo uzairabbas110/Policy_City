@@ -703,7 +703,11 @@ class CitizenAgentEngine:
             system_prompt=chat_system_prompt,
             history=history,
             user_message=message,
-            context={"citizen": citizen, "latest_decision": mem_event},
+            context={
+                "citizen": citizen,
+                "latest_decision": mem_event,
+                "latest_policy": latest_policy or {},
+            },
         )
         self.memory.record_chat_turn(
             citizen_id=cid,

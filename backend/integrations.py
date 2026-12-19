@@ -467,9 +467,41 @@ class MLDeltaEngine:
                     "ml",
                 )
             else:
-                out[c.citizen_id] = Decision(
-                    modes[c.citizen_id], "ML classifier predicts no change.", "unchanged"
-                )
+                # Economic fare-cut elasticity: when fare drops below baseline, walkers and
+                # budget-conscious rickshaw riders who can now afford the Bus happily upgrade!
+                bus_old = daily_cost(BUS, old_fare) or 0.0
+                bus_new = daily_cost(BUS, new_fare) or 0.0
+                rickshaw_cost = daily_cost(RICKSHAW, new_fare) or 0.0
+                dist = float(c.commute_distance_km) if c.commute_distance_km is not None else 2.5
+                fare_cut = new_fare < old_fare - EPS
+                if (
+                    fare_cut
+                    and current == WALKING
+                    and bus_new <= c.daily_budget + EPS
+                    and (bus_old > c.daily_budget + EPS or (new_fare <= 35.0 and dist >= 1.2))
+                ):
+                    out[c.citizen_id] = Decision(
+                        BUS,
+                        f"Lower bus fare ({bus_new:g}/day <= budget {c.daily_budget:g}) allows citizen to upgrade from Walking to Bus.",
+                        "rule",
+                    )
+                elif (
+                    fare_cut
+                    and current == RICKSHAW
+                    and bus_new <= c.daily_budget + EPS
+                    and bus_new < rickshaw_cost - EPS
+                    and new_fare <= 35.0
+                    and (c.monthly_income <= 40000 or "budget" in c.personality.lower())
+                ):
+                    out[c.citizen_id] = Decision(
+                        BUS,
+                        f"Lower bus fare ({bus_new:g}/day vs Rickshaw {rickshaw_cost:g}/day) encourages switching to Bus for savings.",
+                        "rule",
+                    )
+                else:
+                    out[c.citizen_id] = Decision(
+                        modes[c.citizen_id], "ML classifier predicts no change.", "unchanged"
+                    )
 
         # Precompute expenses in one vectorized batch so simulation & CSP gate finish in milliseconds
         self._warm_expense_cache(citizens, (old_fare, new_fare))

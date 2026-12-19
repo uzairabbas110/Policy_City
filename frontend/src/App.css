@@ -1863,3 +1863,29 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.landmark-happy {
+  background: rgba(22, 163, 74, 0.94);
+}
+
+.mood-pill {
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+}
+
+.mood-positive {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.mood-negative {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.mood-neutral {
+  background: #f1f5f9;
+  color: #475569;
+}

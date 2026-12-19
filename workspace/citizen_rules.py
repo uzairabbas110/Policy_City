@@ -46,41 +46,86 @@ def _build_bilingual_reaction(
     old_fare = int(round(policy_effect["old_fare"]))
     new_fare = int(round(policy_effect["new_fare"]))
     accessibility = bool(citizen.get("accessibility_need", False))
+    is_fare_cut = new_fare < old_fare
+    is_fare_hike = new_fare > old_fare
+    daily_savings = max(0.0, old_cost - new_cost)
+
+    if is_fare_cut:
+        if new_mode == "Bus" and old_mode != "Bus":
+            en = (
+                f"[Simulated] Great news! Cutting the bus fare from Rs. {old_fare} to Rs. {new_fare} "
+                f"made the Bus affordable (Rs. {new_cost:.0f}/day), so I happily switched from {old_mode} to Bus!"
+            )
+            ur = (
+                f"[نقلی ردعمل] بہت خوشی کی بات ہے! بس کرایہ {old_fare} سے {new_fare} روپے کم ہونے سے "
+                f"بس میرے بجٹ میں آ گئی ہے، اس لیے میں خوشی سے {old_mode} چھوڑ کر بس استعمال کر رہا ہوں!"
+            )
+            return "positive", en, ur, ["fare_cut", "happy_switch_to_bus"]
+
+        if new_mode == "Bus":
+            en = (
+                f"[Simulated] I am very happy! Lowering the bus fare from Rs. {old_fare} to Rs. {new_fare} "
+                f"brings my daily travel cost down to Rs. {new_cost:.0f} (saving Rs. {daily_savings:.0f}/day)."
+            )
+            ur = (
+                f"[نقلی ردعمل] میں بہت خوش ہوں! بس کرایہ {old_fare} سے {new_fare} روپے کم ہونے سے "
+                f"میرا روزانہ خرچ {new_cost:.0f} روپے رہ گیا ہے اور روزانہ {daily_savings:.0f} روپے کی بچت ہو رہی ہے۔"
+            )
+            return "positive", en, ur, ["fare_cut", "happy_savings"]
+
+        en = (
+            f"[Simulated] Lowering bus fares from Rs. {old_fare} to Rs. {new_fare} is great for the city; "
+            f"as a {occupation}, I am happy with my {new_mode} commute at Rs. {new_cost:.0f}/day."
+        )
+        ur = (
+            f"[نقلی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے کم ہونا پورے شہر کے لیے اچھا فیصلہ ہے؛ "
+            f"بطور {occupation} میں روزانہ {new_cost:.0f} روپے میں اپنے {new_mode} کے سفر سے خوش ہوں۔"
+        )
+        return "positive", en, ur, ["fare_cut", "positive_relief"]
 
     if new_mode == old_mode:
         if budget_exceeded:
             en = (
-                f"[Simulated] As a {occupation}, staying on {new_mode} after the Rs. {old_fare} "
-                f"to Rs. {new_fare} fare hike pushes my daily cost to Rs. {new_cost:.0f}, "
-                f"which exceeds my daily budget."
+                f"[Simulated] I am frustrated! As a {occupation}, staying on {new_mode} after the Rs. {old_fare} "
+                f"to Rs. {new_fare} fare hike pushes my daily cost to Rs. {new_cost:.0f}, breaking my daily budget."
             )
             ur = (
-                f"[نقلی ردعمل] بطور {occupation}، بس کرایہ {old_fare} سے {new_fare} روپے ہونے کے باوجود "
-                f"مجھے {new_mode} ہی استعمال کرنی پڑ رہی ہے اور روزانہ خرچ {new_cost:.0f} روپے میرے بجٹ سے زیادہ ہو گیا ہے۔"
+                f"[نقلی ردعمل] میں بہت پریشان ہوں! بطور {occupation}، بس کرایہ {old_fare} سے {new_fare} روپے "
+                f"بڑھنے سے روزانہ خرچ {new_cost:.0f} روپے میرے بجٹ سے زیادہ ہو گیا ہے۔"
             )
-            return "negative", en, ur, ["budget_pressure", "habit_lock_in", "fare_hike"]
+            return "negative", en, ur, ["budget_pressure", "angry", "fare_hike"]
+
+        if is_fare_hike and new_cost > old_cost:
+            en = (
+                f"[Simulated] I am unhappy with the Rs. {old_fare} to Rs. {new_fare} fare hike. "
+                f"As a {occupation}, I still use {new_mode} at Rs. {new_cost:.0f}/day, but it hurts my savings."
+            )
+            ur = (
+                f"[نقلی ردعمل] میں بس کرایہ {old_fare} سے {new_fare} روپے بڑھنے سے ناخوش ہوں۔ "
+                f"بطور {occupation} مجھے روزانہ {new_cost:.0f} روپے خرچ کرنے پڑ رہے ہیں جس سے بجٹ تنگ ہو گیا ہے۔"
+            )
+            return "negative", en, ur, ["fare_hike", "higher_cost"]
 
         en = (
             f"[Simulated] As a {occupation}, I can continue using {new_mode} at Rs. {new_cost:.0f}/day "
-            f"even after the bus fare changed from Rs. {old_fare} to Rs. {new_fare}."
+            f"under the Rs. {new_fare} bus fare."
         )
         ur = (
-            f"[نقلی ردعمل] بطور {occupation}، بس کرایہ {old_fare} سے {new_fare} روپے ہونے کے بعد بھی "
+            f"[نقلی ردعمل] بطور {occupation}، {new_fare} روپے بس کرایہ کے تحت "
             f"میں روزانہ {new_cost:.0f} روپے میں {new_mode} کا استعمال جاری رکھ سکتا ہوں۔"
         )
-        sentiment = "neutral" if new_cost <= old_cost + 20 else "negative"
-        return sentiment, en, ur, ["mode_retained", "manageable_cost"]
+        return "neutral", en, ur, ["mode_retained", "manageable_cost"]
 
     if new_mode == "Walking":
         en = (
-            f"[Simulated] With bus fares rising from Rs. {old_fare} to Rs. {new_fare}, I switched from "
-            f"{old_mode} to Walking to cut my daily travel expense down to Rs. {new_cost:.0f}."
+            f"[Simulated] This Rs. {old_fare} to Rs. {new_fare} fare hike is unfair! I had to drop "
+            f"{old_mode} and switch to Walking to cut my daily travel expense down to Rs. {new_cost:.0f}."
         )
         ur = (
-            f"[نقلی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے بڑھنے پر میں نے {old_mode} چھوڑ کر "
-            f"پیدل چلنا شروع کر دیا ہے تاکہ روزانہ خرچ {new_cost:.0f} روپے تک محدود رہے۔"
+            f"[نقلی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے بڑھانا ناانصافی ہے! مجھے مجبوراً {old_mode} چھوڑ کر "
+            f"پیدل چلنا شروع کرنا پڑا تاکہ روزانہ خرچ {new_cost:.0f} روپے تک محدود رہے۔"
         )
-        tags = ["switched_to_walking", "cost_saving"]
+        tags = ["switched_to_walking", "angry", "cost_saving"]
         if accessibility:
             tags.append("accessibility_strain")
         return "negative", en, ur, tags
@@ -219,8 +264,18 @@ def decide_citizen_action(
     chosen_mode = old_mode
     old_mode_new_cost = mode_costs[old_mode]
 
-    # Step 1: Check whether staying on current mode violates allowed budget or safe walk limits
-    needs_switch = old_mode_new_cost > allowed_budget
+    # Step 1: Fare cut upgrade — Walking/Rickshaw/Carpool commuters happily switch to cheaper Bus
+    old_fare = float(policy_effect["old_fare"])
+    if new_fare < old_fare and old_mode in ("Walking", "Rickshaw", "Carpool"):
+        bus_new_cost = float(mode_costs["Bus"])
+        if bus_new_cost <= daily_budget:
+            if (old_mode == "Walking" and distance >= 1.2) or (
+                old_mode in ("Rickshaw", "Carpool") and bus_new_cost < old_cost
+            ):
+                chosen_mode = "Bus"
+
+    # Step 2: Check whether staying on current mode violates allowed budget or safe walk limits
+    needs_switch = old_mode_new_cost > allowed_budget and chosen_mode == old_mode
     if RULE_CONFIG["protect_accessibility"] and old_mode == "Walking":
         if (accessibility and not can_walk) or distance > 4.5:
             needs_switch = True

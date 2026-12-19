@@ -230,54 +230,107 @@ class LLMClient:
             chosen_mode = "Carpool" if promote_carpool else "Bus"
 
         new_cost = float(mode_costs.get(chosen_mode, 0.0))
+        old_cost = float(policy_effect.get("old_daily_cost", new_cost))
         over_budget = new_cost > daily_budget
+        is_fare_cut = new_fare < old_fare
+        is_fare_hike = new_fare > old_fare
+        daily_savings = max(0.0, old_cost - new_cost)
 
-        if chosen_mode == "Walking":
+        if is_fare_cut:
+            sentiment = "positive"
+            if chosen_mode == "Bus" and old_mode != "Bus":
+                en = (
+                    f"[Simulated AI] Great news! Cutting the bus fare from Rs. {old_fare} to Rs. {new_fare} "
+                    f"makes the Bus affordable (Rs. {new_cost:.0f}/day), so I am happily switching from {old_mode} to Bus!"
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] بہت خوشی کی بات ہے! بس کرایہ {old_fare} سے کم ہو کر {new_fare} روپے "
+                    f"ہونے پر بس میرے بجٹ میں آ گئی ہے، اس لیے میں خوشی سے {old_mode} چھوڑ کر بس استعمال کر رہا ہوں!"
+                )
+                tags = ["llm_hero", "fare_cut", "happy_switch_to_bus"]
+            elif chosen_mode == "Bus":
+                en = (
+                    f"[Simulated AI] I am really happy about the bus fare drop from Rs. {old_fare} to Rs. {new_fare}! "
+                    f"My daily commute cost dropped to Rs. {new_cost:.0f} (saving Rs. {daily_savings:.0f}/day)."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] میں بہت خوش ہوں! بس کرایہ {old_fare} سے {new_fare} روپے کم ہونے سے "
+                    f"میرا روزانہ سفر کا خرچ صرف {new_cost:.0f} روپے رہ گیا ہے اور روزانہ {daily_savings:.0f} روپے کی بچت ہو رہی ہے۔"
+                )
+                tags = ["llm_hero", "fare_cut", "happy_savings"]
+            else:
+                en = (
+                    f"[Simulated AI] Lowering the bus fare from Rs. {old_fare} to Rs. {new_fare} is a welcome relief "
+                    f"for commuters across the city; my own {chosen_mode} commute stays comfortable at Rs. {new_cost:.0f}/day."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے کم ہونا شہریوں کے لیے خوش آئند اقدام ہے، "
+                    f"اور میرا اپنا {chosen_mode} کا سفر بھی روزانہ {new_cost:.0f} روپے میں آرام دہ ہے۔"
+                )
+                tags = ["llm_hero", "fare_cut", "positive_relief"]
+        elif chosen_mode == "Walking":
             sentiment = "negative"
             en = (
-                f"[Simulated AI] As a {occupation} commuting {distance:.1f} km, the Rs. {old_fare} "
-                f"to Rs. {new_fare} bus fare increase forced me to switch from {old_mode} to Walking "
-                f"(Rs. {new_cost:.0f}/day) to protect my daily budget."
+                f"[Simulated AI] I am frustrated! Raising the bus fare from Rs. {old_fare} to Rs. {new_fare} "
+                f"is unfair for a {occupation} commuting {distance:.1f} km—I am forced to abandon {old_mode} "
+                f"and walk (Rs. {new_cost:.0f}/day) just to survive on my budget."
             )
             ur = (
-                f"[نقلی اے آئی ردعمل] بطور {occupation} ({distance:.1f} کلومیٹر سفر)، بس کرایہ {old_fare} سے "
-                f"{new_fare} روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے {old_mode} چھوڑ کر پیدل چلنا پڑ رہا ہے۔"
+                f"[نقلی اے آئی ردعمل] یہ سراسر ناانصافی ہے! بطور {occupation} ({distance:.1f} کلومیٹر سفر)، "
+                f"بس کرایہ {old_fare} سے {new_fare} روپے بڑھانے پر مجھے مجبوراً {old_mode} چھوڑ کر پیدل چلنا پڑ رہا ہے۔"
             )
-            tags = ["llm_hero", "fare_shock", "switched_to_walking"]
+            tags = ["llm_hero", "fare_hike", "angry", "switched_to_walking"]
         elif chosen_mode == "Carpool":
-            sentiment = "neutral" if not over_budget else "negative"
+            sentiment = "negative" if (over_budget or is_fare_hike) else "neutral"
             en = (
-                f"[Simulated AI] As a {occupation}, I chose shared Carpool at Rs. {new_cost:.0f}/day "
-                f"after the Rs. {new_fare} fare change to balance affordability and reliable travel."
+                f"[Simulated AI] The Rs. {old_fare} to Rs. {new_fare} fare hike put heavy pressure on my budget as a "
+                f"{occupation}, so I shifted to shared Carpool (Rs. {new_cost:.0f}/day) to cope with higher costs."
             )
             ur = (
-                f"[نقلی اے آئی ردعمل] بطور {occupation}، {new_fare} روپے کرایہ ہونے کے بعد میں نے قابلِ استطاعت "
-                f"اور محفوظ سفر کے لیے مشترکہ کارپول (روزانہ {new_cost:.0f} روپے) کا انتخاب کیا ہے۔"
+                f"[نقلی اے آئی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے بڑھنے سے بطور {occupation} میرے بجٹ پر "
+                f"بوجھ بڑھ گیا ہے، اس لیے مجبوراً روزانہ {new_cost:.0f} روپے میں مشترکہ کارپول اختیار کیا ہے۔"
             )
-            tags = ["llm_hero", "shared_mobility", "budget_balanced"]
+            tags = ["llm_hero", "shared_mobility", "budget_pressure"]
         elif chosen_mode == "Rickshaw":
-            sentiment = "negative" if over_budget else "neutral"
+            sentiment = "negative" if (over_budget or is_fare_hike) else "neutral"
             en = (
-                f"[Simulated AI] As a {occupation}, I opted for Rickshaw at Rs. {new_cost:.0f}/day "
-                f"because bus fare climbed to Rs. {new_fare} and I need dependable daily timing."
+                f"[Simulated AI] I am unhappy that the bus fare jumped from Rs. {old_fare} to Rs. {new_fare}; "
+                f"as a {occupation}, I had to shift to Rickshaw at Rs. {new_cost:.0f}/day."
             )
             ur = (
-                f"[نقلی اے آئی ردعمل] بطور {occupation}، بس کرایہ {new_fare} روپے ہونے کے بعد وقت کی پابندی "
-                f"کے لیے میں نے رکشہ (روزانہ {new_cost:.0f} روپے) استعمال کرنے کا فیصلہ کیا ہے۔"
+                f"[نقلی اے آئی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے بڑھنے پر میں ناراض ہوں؛ بطور {occupation} "
+                f"مجھے روزانہ {new_cost:.0f} روپے میں رکشہ استعمال کرنا پڑ رہا ہے۔"
             )
-            tags = ["llm_hero", "convenience_priority"]
+            tags = ["llm_hero", "fare_hike", "switched_to_rickshaw"]
         else:
-            sentiment = "negative" if over_budget else "neutral"
-            en = (
-                f"[Simulated AI] As a {occupation}, I am continuing with Bus at Rs. {new_cost:.0f}/day "
-                f"under the Rs. {new_fare} fare policy"
-                + (" despite exceeding my daily budget." if over_budget else " since it remains manageable.")
-            )
-            ur = (
-                f"[نقلی اے آئی ردعمل] بطور {occupation}، {new_fare} روپے کرایہ پالیسی کے تحت میں روزانہ "
-                f"{new_cost:.0f} روپے میں بس کا استعمال جاری رکھے ہوئے ہوں"
-                + (" حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔" if over_budget else " کیونکہ یہ میرے بجٹ میں ہے۔")
-            )
+            sentiment = "negative" if (over_budget or is_fare_hike) else "neutral"
+            if over_budget:
+                en = (
+                    f"[Simulated AI] This bus fare increase from Rs. {old_fare} to Rs. {new_fare} makes me angry! "
+                    f"As a {occupation}, paying Rs. {new_cost:.0f}/day breaks my Rs. {daily_budget:.0f} daily budget."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] بس کرایہ {old_fare} سے {new_fare} روپے بڑھانا غصے کا باعث ہے! "
+                    f"بطور {occupation} روزانہ {new_cost:.0f} روپے میرے {daily_budget:.0f} روپے کے بجٹ سے کہیں زیادہ ہیں۔"
+                )
+            elif is_fare_hike:
+                en = (
+                    f"[Simulated AI] I am unhappy with the Rs. {old_fare} to Rs. {new_fare} bus fare hike. "
+                    f"As a {occupation}, I still take the Bus at Rs. {new_cost:.0f}/day, but it squeezes my monthly savings."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] میں بس کرایہ {old_fare} سے {new_fare} روپے بڑھنے سے ناخوش ہوں۔ "
+                    f"بطور {occupation} مجھے روزانہ {new_cost:.0f} روپے بس پر خرچ کرنے پڑ رہے ہیں جس سے بچت کم ہو گئی ہے۔"
+                )
+            else:
+                en = (
+                    f"[Simulated AI] As a {occupation}, I am continuing with Bus at Rs. {new_cost:.0f}/day "
+                    f"under the Rs. {new_fare} fare policy since it remains manageable."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] بطور {occupation}، {new_fare} روپے کرایہ پالیسی کے تحت میں روزانہ "
+                    f"{new_cost:.0f} روپے میں بس کا استعمال جاری رکھے ہوئے ہوں کیونکہ یہ میرے بجٹ میں ہے۔"
+                )
             tags = ["llm_hero", "bus_retained", "budget_exceeded" if over_budget else "within_budget"]
 
         if accessibility:
@@ -304,26 +357,57 @@ class LLMClient:
         ctx = context or {}
         citizen = ctx.get("citizen", {})
         latest = ctx.get("latest_decision") or {}
+        policy = ctx.get("latest_policy") or {}
         name = str(citizen.get("name", "Citizen"))
         occupation = str(citizen.get("occupation", "Resident"))
-        budget = citizen.get("daily_budget", 100)
+        budget = float(citizen.get("daily_budget", 100))
         current_mode = latest.get("new_transport", citizen.get("transport", "Bus"))
         daily_cost = latest.get("new_daily_cost", None)
+        old_fare = float(policy.get("old_fare", 50.0))
+        new_fare = float(policy.get("new_fare", old_fare))
+        msg_lower = user_message.lower()
+
+        fare_decreased = new_fare < old_fare or "decreas" in msg_lower or "lower" in msg_lower or "cut" in msg_lower
+        fare_increased = new_fare > old_fare or "increas" in msg_lower or "hike" in msg_lower or "rais" in msg_lower or "80" in msg_lower
+
         cost_phrase = f" (~Rs. {daily_cost:.0f}/day)" if isinstance(daily_cost, (int, float)) else ""
 
-        en = (
-            f"[Simulated AI - {name}] As a {occupation} with a Rs. {budget} daily budget, "
-            f"I currently rely on {current_mode}{cost_phrase}. Regarding your question "
-            f"(\"{user_message.strip()[:80]}\"), fare changes strongly affect my daily commute choices."
-        )
-        ur = (
-            f"[نقلی اے آئی - {name}] بطور {occupation} میرا روزانہ بجٹ {budget} روپے ہے اور اس وقت میں "
-            f"{current_mode} استعمال کر رہا ہوں۔ آپ کے سوال کے جواب میں، کرایہ میں تبدیلی میرے روزانہ سفر "
-            f"اور ماہانہ اخراجات پر براہِ راست اثر ڈالتی ہے۔"
-        )
-        sentiment = str(latest.get("sentiment", "neutral"))
-        if sentiment not in VALID_SENTIMENTS:
-            sentiment = "neutral"
+        if fare_decreased and not (new_fare > old_fare):
+            sentiment = "positive"
+            en = (
+                f"[Simulated AI - {name}] I am very happy! Lowering the bus fare from Rs. {old_fare:.0f} to "
+                f"Rs. {new_fare:.0f} is wonderful news for a {occupation} with a Rs. {budget:.0f} daily budget. "
+                f"Using {current_mode}{cost_phrase} now saves me real money every day!"
+            )
+            ur = (
+                f"[نقلی اے آئی - {name}] میں بہت خوش ہوں! بس کرایہ {old_fare:.0f} سے کم ہو کر {new_fare:.0f} روپے "
+                f"ہونا بطور {occupation} میرے لیے بہت بڑا ریلیف ہے، اب {current_mode} استعمال کر کے میری روزانہ بچت ہو رہی ہے!"
+            )
+        elif fare_increased:
+            sentiment = "negative"
+            en = (
+                f"[Simulated AI - {name}] Honestly, I am angry and frustrated! Raising the bus fare from "
+                f"Rs. {old_fare:.0f} to Rs. {new_fare:.0f} hurts a {occupation} on a Rs. {budget:.0f} daily budget—"
+                f"commuting via {current_mode}{cost_phrase} is becoming unaffordable!"
+            )
+            ur = (
+                f"[نقلی اے آئی - {name}] سچ کہوں تو میں بہت ناراض اور پریشان ہوں! بس کرایہ {old_fare:.0f} سے "
+                f"{new_fare:.0f} روپے بڑھانا بطور {occupation} میرے {budget:.0f} روپے کے روزانہ بجٹ پر بہت بڑا بوجھ ہے!"
+            )
+        else:
+            sentiment = str(latest.get("sentiment", "neutral"))
+            if sentiment not in VALID_SENTIMENTS:
+                sentiment = "neutral"
+            en = (
+                f"[Simulated AI - {name}] As a {occupation} with a Rs. {budget:.0f} daily budget, "
+                f"I currently rely on {current_mode}{cost_phrase}. Regarding your question "
+                f"(\"{user_message.strip()[:80]}\"), stable fares help me plan my daily commute comfortably."
+            )
+            ur = (
+                f"[نقلی اے آئی - {name}] بطور {occupation} میرا روزانہ بجٹ {budget:.0f} روپے ہے اور اس وقت میں "
+                f"{current_mode} استعمال کر رہا ہوں۔ مستحکم کرایہ میرے روزانہ سفر اور بجٹ کے لیے بہتر رہتا ہے۔"
+            )
+
         return json.dumps(
             {
                 "reply_en": en,

@@ -491,7 +491,16 @@ const MODE_COLORS = {
   Car: "#64748b"
 };
 
-function BusStop3D({ position, rotationY = 0, label = "BUS STOP", stress = false }) {
+function BusStop3D({ position, rotationY = 0, label = "BUS STOP", mood = "neutral" }) {
+  const roofColor =
+    mood === "angry" ? "#dc2626" : mood === "happy" ? "#16a34a" : "#2563eb";
+  const signColor =
+    mood === "angry" ? "#ef4444" : mood === "happy" ? "#22c55e" : "#2563eb";
+  const badgeClass =
+    mood === "angry" ? "landmark-alert" : mood === "happy" ? "landmark-happy" : "";
+  const displayLabel =
+    mood === "happy" ? `${label} · FARE CUT` : mood === "angry" ? `${label} · HIKE ALERT` : label;
+
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* Concrete pad */}
@@ -506,15 +515,15 @@ function BusStop3D({ position, rotationY = 0, label = "BUS STOP", stress = false
       </mesh>
       {/* Support pillars */}
       {[-2.6, 2.6].map((x) => (
-        <mesh key={x} position={[x, 1.45, -0.9]} castShadow>
+        <mesh key={x} position={[x, 1.45, -0.9]}>
           <cylinderGeometry args={[0.1, 0.1, 2.8, 10]} />
           <meshStandardMaterial color="#1e3a5f" metalness={0.6} />
         </mesh>
       ))}
       {/* Shelter roof */}
-      <mesh position={[0, 2.9, -0.1]} castShadow>
+      <mesh position={[0, 2.9, -0.1]}>
         <boxGeometry args={[6.2, 0.18, 2.3]} />
-        <meshStandardMaterial color={stress ? "#dc2626" : "#2563eb"} roughness={0.35} />
+        <meshStandardMaterial color={roofColor} roughness={0.35} />
       </mesh>
       {/* Waiting bench */}
       <mesh position={[0, 0.58, -0.45]}>
@@ -529,14 +538,14 @@ function BusStop3D({ position, rotationY = 0, label = "BUS STOP", stress = false
       <mesh position={[3.3, 3.55, 0.7]}>
         <boxGeometry args={[1.1, 0.75, 0.14]} />
         <meshStandardMaterial
-          color={stress ? "#ef4444" : "#2563eb"}
-          emissive={stress ? "#ef4444" : "#1d4ed8"}
+          color={signColor}
+          emissive={signColor}
           emissiveIntensity={0.35}
         />
       </mesh>
       <Html position={[0, 3.8, 0]} center distanceFactor={55}>
-        <div className={`map-landmark-tag ${stress ? "landmark-alert" : ""}`}>
-          {label}
+        <div className={`map-landmark-tag ${badgeClass}`}>
+          {displayLabel}
         </div>
       </Html>
     </group>
@@ -714,7 +723,9 @@ function CitizenAvatar3D({
     }
   });
 
-  const sentiment = reactionData?.sentiment || (isAffected ? "negative" : "neutral");
+  const sentiment =
+    reactionData?.sentiment ||
+    (actor.mood === "happy" ? "positive" : isAffected ? "negative" : "neutral");
 
   return (
     <group
@@ -802,7 +813,16 @@ function CitizenAvatar3D({
                   : actor.mode}
               </span>
             </div>
-            <div className="bubble-occ">{actor.citizen.occupation}</div>
+            <div className="bubble-occ">
+              {actor.citizen.occupation} ·{" "}
+              <span className={`mood-pill mood-${sentiment}`}>
+                {sentiment === "positive"
+                  ? "Happy"
+                  : sentiment === "negative"
+                    ? "Angry"
+                    : "Neutral"}
+              </span>
+            </div>
             <p className="bubble-en">{reactionData.en}</p>
             {reactionData.ur && (
               <p className="bubble-ur" dir="rtl">
@@ -860,15 +880,29 @@ function CityScene({
     );
   }, [simResults, lastPolicyResponse]);
 
+  const policyMood = useMemo(() => {
+    if (!lastPolicyResponse) return "neutral";
+    if (lastPolicyResponse.status === "rejected") return "angry";
+    if (Number(lastPolicyResponse.new_fare) < Number(lastPolicyResponse.old_fare)) return "happy";
+    if (Number(lastPolicyResponse.new_fare) > Number(lastPolicyResponse.old_fare)) return "angry";
+    return "neutral";
+  }, [lastPolicyResponse]);
+
+  const policyStressed = policyMood === "angry";
+
   const dynamicVehicles = useMemo(() => {
-    const busCount = Math.max(1, Math.min(3, Math.round((liveDist.Bus || 80) / 45)));
+    const baseBus = Math.round((liveDist.Bus || 80) / 40);
+    const busCount = Math.max(
+      1,
+      Math.min(4, baseBus + (policyMood === "happy" ? 1 : 0))
+    );
     const carCount = Math.max(2, Math.min(4, Math.round((liveDist.Other || 24) / 10) + 1));
     const list = [];
     for (let i = 0; i < busCount; i++) {
       list.push({
         key: `bus-${i}`,
         type: "bus",
-        startX: -55 + i * 42,
+        startX: -55 + i * 32,
         lane: i % 2 === 0 ? 5.3 : -5.3,
         speed: i % 2 === 0 ? 3.2 : -3.0,
         height: 2.4
@@ -885,7 +919,7 @@ function CityScene({
       });
     }
     return list;
-  }, [liveDist]);
+  }, [liveDist, policyMood]);
 
   const dynamicRickshaws = useMemo(() => {
     const count = Math.max(2, Math.min(5, Math.round((liveDist.Rickshaw || 29) / 12)));
@@ -905,10 +939,6 @@ function CityScene({
     }
     return map;
   }, [lastPolicyResponse]);
-
-  const policyStressed =
-    lastPolicyResponse?.status === "rejected" ||
-    (lastPolicyResponse?.new_fare ?? 50) > (lastPolicyResponse?.old_fare ?? 50);
 
   const citizenActors = useMemo(() => {
     if (!citizens.length) return [];
@@ -1014,11 +1044,14 @@ function CityScene({
         otherIdx += 1;
       }
 
+      const happyBeneficiary = policyMood === "happy" && effectiveMode === "Bus";
+
       return {
         citizen,
         mode: effectiveMode,
         fromMode: change?.from_mode || (proposedOverBudget ? "Bus" : citizen.baseline_transport),
-        affected: Boolean(change) || proposedOverBudget,
+        affected: Boolean(change) || proposedOverBudget || happyBeneficiary,
+        mood: happyBeneficiary ? "happy" : policyStressed ? "angry" : "neutral",
         x,
         z,
         axis,
@@ -1028,7 +1061,7 @@ function CityScene({
         phase: idx * 0.9
       };
     });
-  }, [citizens, selectedCitizenId, mapReactions, changeById, liveDist, lastPolicyResponse, policyStressed]);
+  }, [citizens, selectedCitizenId, mapReactions, changeById, liveDist, lastPolicyResponse, policyStressed, policyMood]);
 
   return (
     <>
@@ -1072,8 +1105,8 @@ function CityScene({
       ))}
 
       {/* Key Urban Policy Landmarks */}
-      <BusStop3D position={[-25, 0, -12.2]} rotationY={0} label="BUS STOP A" stress={policyStressed} />
-      <BusStop3D position={[25, 0, 12.2]} rotationY={Math.PI} label="BUS STOP B" stress={policyStressed} />
+      <BusStop3D position={[-25, 0, -12.2]} rotationY={0} label="BUS STOP A" mood={policyMood} />
+      <BusStop3D position={[25, 0, 12.2]} rotationY={Math.PI} label="BUS STOP B" mood={policyMood} />
       <SchoolLandmark position={[-38, 0, -34]} />
       <MarketShopLandmark position={[38, 0, -34]} />
 
@@ -1368,15 +1401,19 @@ function App() {
           const prompt =
             policyRes?.status === "rejected"
               ? `The city proposed raising bus fare from Rs. ${oldFare} to Rs. ${newFare} (blocked by CSP fairness gate). How do you react?`
-              : `The bus fare changed from Rs. ${oldFare} to Rs. ${newFare}. How does this affect your commute?`;
+              : newFare < oldFare
+                ? `Great news: the city decreased bus fare from Rs. ${oldFare} to Rs. ${newFare}. How happy are you?`
+                : `The bus fare increased from Rs. ${oldFare} to Rs. ${newFare}. How does this affect your commute?`;
           const chatRes = await chatWithCitizen(c.citizen_id, prompt, []);
           nextReactions[c.citizen_id] = {
             en: chatRes.details?.reply_en || chatRes.reply,
             ur: chatRes.details?.reply_ur || "",
             sentiment:
-              policyRes?.status === "rejected"
+              policyRes?.status === "rejected" || newFare > oldFare
                 ? "negative"
-                : chatRes.details?.sentiment || "neutral"
+                : newFare < oldFare
+                  ? "positive"
+                  : chatRes.details?.sentiment || "neutral"
           };
         } catch {
           // Safe fallback message if offline
