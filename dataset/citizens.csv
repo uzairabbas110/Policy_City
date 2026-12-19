@@ -1,0 +1,201 @@
+citizen_id,name,age,occupation,monthly_income,personality,family_status,daily_routine,transport,preferred_transport,daily_budget,commute_distance_km,commute_days_per_month,accessibility_need
+1,Citizen_001,39,Driver,48765,Routine driven,With family,Evening schedule,Carpool,Carpool,81,3.54,24,False
+2,Citizen_002,35,Office Worker,67530,Environment conscious,Single,Fixed morning schedule,Bus,Bus,189,3.61,22,False
+3,Citizen_003,48,Driver,31007,Routine driven,With family,Shift-based schedule,Carpool,Carpool,132,1.8,18,False
+4,Citizen_004,25,Student,15931,Flexible,Married,Fixed morning schedule,Bus,Bus,75,2.86,22,False
+5,Citizen_005,40,Student,18730,Routine driven,With family,Fixed morning schedule,Rickshaw,Rickshaw,116,1.02,20,False
+6,Citizen_006,36,Driver,57560,Flexible,Single,Shift-based schedule,Bus,Bus,157,2.46,24,False
+7,Citizen_007,55,Healthcare Worker,54941,Environment conscious,With family,Evening schedule,Bus,Bus,140,1.41,22,False
+8,Citizen_008,48,Driver,45006,Convenience oriented,Married,Shift-based schedule,Bus,Bus,177,3.18,20,False
+9,Citizen_009,29,Freelancer,18989,Budget conscious,Married,Evening schedule,Walking,Walking,94,0.92,24,False
+10,Citizen_010,57,Office Worker,60526,Routine driven,Married,Evening schedule,Rickshaw,Rickshaw,136,1.19,18,False
+11,Citizen_011,51,Student,14947,Routine driven,Married,Shift-based schedule,Walking,Walking,75,3.35,18,False
+12,Citizen_012,61,Unemployed,9156,Convenience oriented,With family,Shift-based schedule,Rickshaw,Rickshaw,135,0.94,22,False
+13,Citizen_013,61,Student,13940,Environment conscious,Single,Flexible schedule,Walking,Walking,105,3.75,26,False
+14,Citizen_014,38,Healthcare Worker,89697,Routine driven,Married,Shift-based schedule,Bus,Bus,141,2.12,18,False
+15,Citizen_015,24,Office Worker,81151,Flexible,Married,Flexible schedule,Carpool,Carpool,127,5.45,20,False
+16,Citizen_016,64,Student,8030,Routine driven,Married,Flexible schedule,Bus,Bus,119,0.84,26,False
+17,Citizen_017,30,Office Worker,93646,Convenience oriented,With family,Fixed morning schedule,Bus,Bus,128,1.03,26,False
+18,Citizen_018,23,Shopkeeper,40730,Flexible,With family,Flexible schedule,Rickshaw,Rickshaw,159,1.39,18,False
+19,Citizen_019,19,Teacher,36823,Flexible,Single,Fixed morning schedule,Rickshaw,Rickshaw,61,1.12,26,False
+20,Citizen_020,30,Office Worker,101971,Flexible,With family,Fixed morning schedule,Bus,Bus,134,1.2,26,False
+21,Citizen_021,60,Freelancer,40693,Environment conscious,Married,Shift-based schedule,Walking,Walking,157,2.58,18,False
+22,Citizen_022,62,Teacher,25265,Routine driven,Single,Flexible schedule,Bus,Bus,150,0.56,22,False
+23,Citizen_023,32,Student,10610,Flexible,Single,Fixed morning schedule,Bus,Bus,89,3.3,20,False
+24,Citizen_024,23,Healthcare Worker,117238,Flexible,With family,Fixed morning schedule,Bus,Bus,107,2.01,24,False
+25,Citizen_025,23,Student,13677,Environment conscious,Married,Flexible schedule,Bus,Bus,78,2.98,26,False
+26,Citizen_026,19,Freelancer,72404,Routine driven,Married,Fixed morning schedule,Bus,Bus,112,2.5,26,False
+27,Citizen_027,56,Unemployed,18458,Convenience oriented,With family,Flexible schedule,Bus,Bus,101,0.5,24,False
+28,Citizen_028,47,Office Worker,90038,Flexible,With family,Flexible schedule,Walking,Walking,189,1.34,22,False
+29,Citizen_029,53,Teacher,74730,Convenience oriented,Single,Fixed morning schedule,Walking,Walking,108,6.68,26,False
+30,Citizen_030,62,Student,23306,Environment conscious,Single,Evening schedule,Bus,Bus,85,2.87,18,False
+31,Citizen_031,46,Student,13585,Routine driven,With family,Shift-based schedule,Bus,Bus,102,4.18,26,False
+32,Citizen_032,29,Student,22783,Budget conscious,Married,Shift-based schedule,Bus,Bus,103,7.62,22,False
+33,Citizen_033,20,Driver,23016,Convenience oriented,With family,Flexible schedule,Carpool,Carpool,122,2.96,26,False
+34,Citizen_034,55,Shopkeeper,62373,Flexible,Married,Shift-based schedule,Rickshaw,Rickshaw,155,1.92,20,False
+35,Citizen_035,24,Teacher,28056,Environment conscious,Married,Evening schedule,Bus,Bus,150,0.4,20,False
+36,Citizen_036,32,Healthcare Worker,51190,Environment conscious,Married,Shift-based schedule,Bus,Bus,210,4.96,26,False
+37,Citizen_037,43,Driver,43993,Environment conscious,With family,Evening schedule,Bus,Bus,184,2.19,26,False
+38,Citizen_038,22,Shopkeeper,63808,Flexible,With family,Fixed morning schedule,Bus,Bus,94,6.62,26,False
+39,Citizen_039,56,Driver,64844,Environment conscious,Married,Fixed morning schedule,Bus,Bus,107,0.84,18,False
+40,Citizen_040,40,Shopkeeper,52267,Convenience oriented,Married,Fixed morning schedule,Bus,Bus,164,2.61,26,False
+41,Citizen_041,22,Student,19425,Routine driven,Married,Evening schedule,Walking,Walking,70,2.74,26,False
+42,Citizen_042,35,Teacher,64761,Environment conscious,Married,Evening schedule,Carpool,Carpool,163,1.85,20,False
+43,Citizen_043,62,Shopkeeper,86333,Budget conscious,With family,Shift-based schedule,Carpool,Carpool,150,2.43,26,False
+44,Citizen_044,48,Freelancer,115963,Budget conscious,Married,Evening schedule,Bus,Bus,133,0.4,26,False
+45,Citizen_045,39,Office Worker,51808,Convenience oriented,With family,Fixed morning schedule,Bus,Bus,159,2.88,26,False
+46,Citizen_046,23,Driver,20031,Convenience oriented,Single,Flexible schedule,Bus,Bus,98,2.31,18,False
+47,Citizen_047,61,Student,5291,Flexible,Married,Shift-based schedule,Bus,Bus,85,3.04,26,False
+48,Citizen_048,20,Freelancer,43161,Flexible,With family,Flexible schedule,Rickshaw,Rickshaw,156,3.54,18,False
+49,Citizen_049,42,Student,18948,Flexible,With family,Fixed morning schedule,Bus,Bus,60,5.12,18,False
+50,Citizen_050,65,Healthcare Worker,77030,Convenience oriented,With family,Flexible schedule,Bus,Bus,113,0.55,24,False
+51,Citizen_051,26,Student,20405,Flexible,Married,Flexible schedule,Walking,Walking,104,0.79,18,True
+52,Citizen_052,45,Teacher,45918,Environment conscious,Married,Evening schedule,Bus,Bus,189,4.32,22,False
+53,Citizen_053,24,Student,24469,Environment conscious,Married,Shift-based schedule,Walking,Walking,60,2.35,22,False
+54,Citizen_054,46,Student,23983,Budget conscious,Single,Fixed morning schedule,Bus,Bus,79,0.75,22,False
+55,Citizen_055,49,Healthcare Worker,79233,Budget conscious,Married,Evening schedule,Walking,Walking,138,2.4,24,False
+56,Citizen_056,53,Office Worker,93706,Convenience oriented,With family,Fixed morning schedule,Walking,Walking,148,2.23,20,False
+57,Citizen_057,23,Office Worker,28541,Environment conscious,Married,Flexible schedule,Bus,Bus,102,3.35,18,False
+58,Citizen_058,18,Healthcare Worker,111251,Convenience oriented,Married,Evening schedule,Bus,Bus,197,0.4,18,False
+59,Citizen_059,65,Unemployed,1915,Routine driven,Married,Shift-based schedule,Rickshaw,Rickshaw,106,2.87,24,False
+60,Citizen_060,43,Student,20131,Flexible,Married,Fixed morning schedule,Carpool,Carpool,121,3.36,26,True
+61,Citizen_061,39,Student,15058,Environment conscious,Married,Shift-based schedule,Bus,Bus,94,1.45,18,False
+62,Citizen_062,20,Freelancer,123183,Routine driven,Married,Fixed morning schedule,Walking,Walking,131,0.44,18,False
+63,Citizen_063,48,Freelancer,113224,Routine driven,Married,Evening schedule,Bus,Bus,144,1.81,22,False
+64,Citizen_064,41,Freelancer,53077,Convenience oriented,Married,Fixed morning schedule,Carpool,Carpool,146,2.6,26,False
+65,Citizen_065,43,Office Worker,97078,Convenience oriented,Single,Fixed morning schedule,Walking,Walking,161,0.95,20,False
+66,Citizen_066,62,Student,17159,Environment conscious,Single,Fixed morning schedule,Bus,Bus,50,3.1,24,False
+67,Citizen_067,47,Unemployed,20069,Convenience oriented,With family,Evening schedule,Rickshaw,Rickshaw,102,4.82,24,False
+68,Citizen_068,53,Student,15142,Budget conscious,With family,Fixed morning schedule,Carpool,Carpool,98,0.7,20,False
+69,Citizen_069,34,Healthcare Worker,87331,Flexible,With family,Shift-based schedule,Bus,Bus,135,0.4,22,True
+70,Citizen_070,56,Office Worker,31292,Environment conscious,With family,Fixed morning schedule,Carpool,Carpool,67,4.89,18,False
+71,Citizen_071,23,Student,12379,Routine driven,With family,Flexible schedule,Rickshaw,Rickshaw,105,2.49,26,False
+72,Citizen_072,47,Teacher,30095,Environment conscious,Single,Shift-based schedule,Walking,Walking,99,1.45,22,False
+73,Citizen_073,29,Healthcare Worker,52918,Routine driven,Married,Flexible schedule,Bus,Bus,239,0.4,20,False
+74,Citizen_074,27,Freelancer,114630,Environment conscious,With family,Evening schedule,Rickshaw,Rickshaw,97,3.17,20,False
+75,Citizen_075,45,Student,7386,Convenience oriented,Single,Fixed morning schedule,Bus,Bus,76,0.4,20,False
+76,Citizen_076,18,Student,16096,Flexible,With family,Shift-based schedule,Bus,Bus,132,0.97,24,False
+77,Citizen_077,61,Teacher,42335,Flexible,With family,Fixed morning schedule,Walking,Walking,166,0.4,22,False
+78,Citizen_078,29,Teacher,67731,Convenience oriented,With family,Evening schedule,Walking,Walking,233,3.74,24,False
+79,Citizen_079,65,Office Worker,105745,Environment conscious,Single,Fixed morning schedule,Rickshaw,Rickshaw,132,1.35,22,False
+80,Citizen_080,63,Shopkeeper,40964,Routine driven,Single,Flexible schedule,Carpool,Carpool,183,2.63,18,False
+81,Citizen_081,39,Student,24693,Routine driven,Married,Shift-based schedule,Bus,Bus,81,1.78,18,False
+82,Citizen_082,32,Student,24543,Environment conscious,With family,Fixed morning schedule,Bus,Bus,89,1.75,18,False
+83,Citizen_083,33,Office Worker,27486,Convenience oriented,Single,Evening schedule,Bus,Bus,54,3.4,20,False
+84,Citizen_084,28,Healthcare Worker,60002,Flexible,With family,Fixed morning schedule,Bus,Bus,110,2.57,18,False
+85,Citizen_085,62,Student,5411,Routine driven,Married,Flexible schedule,Bus,Bus,118,2.35,20,False
+86,Citizen_086,58,Shopkeeper,67498,Flexible,With family,Shift-based schedule,Bus,Bus,212,2.25,26,False
+87,Citizen_087,39,Freelancer,79048,Budget conscious,Married,Flexible schedule,Rickshaw,Rickshaw,179,4.51,20,False
+88,Citizen_088,21,Teacher,66164,Routine driven,With family,Shift-based schedule,Bus,Bus,152,2.68,24,False
+89,Citizen_089,60,Teacher,31208,Budget conscious,Single,Shift-based schedule,Rickshaw,Rickshaw,97,5.11,22,True
+90,Citizen_090,18,Student,23484,Budget conscious,With family,Flexible schedule,Carpool,Carpool,90,6.54,22,False
+91,Citizen_091,20,Teacher,61081,Budget conscious,Single,Fixed morning schedule,Rickshaw,Rickshaw,163,0.65,22,False
+92,Citizen_092,30,Freelancer,111489,Environment conscious,With family,Shift-based schedule,Walking,Walking,162,1.0,22,False
+93,Citizen_093,38,Unemployed,3744,Environment conscious,Married,Shift-based schedule,Walking,Walking,69,2.45,18,False
+94,Citizen_094,50,Office Worker,38601,Flexible,With family,Shift-based schedule,Bus,Bus,73,2.56,26,False
+95,Citizen_095,53,Office Worker,99800,Routine driven,With family,Evening schedule,Rickshaw,Rickshaw,145,2.13,24,False
+96,Citizen_096,61,Student,20574,Environment conscious,With family,Flexible schedule,Bus,Bus,78,1.09,18,True
+97,Citizen_097,52,Office Worker,93424,Environment conscious,Married,Flexible schedule,Walking,Walking,162,1.94,22,False
+98,Citizen_098,40,Unemployed,12607,Convenience oriented,Single,Flexible schedule,Bus,Bus,99,3.92,24,False
+99,Citizen_099,29,Unemployed,18182,Environment conscious,Single,Shift-based schedule,Bus,Bus,92,0.52,18,False
+100,Citizen_100,30,Office Worker,63650,Routine driven,Married,Shift-based schedule,Walking,Walking,175,2.57,18,False
+101,Citizen_101,54,Teacher,40634,Convenience oriented,With family,Evening schedule,Carpool,Carpool,183,2.04,18,False
+102,Citizen_102,44,Teacher,36118,Environment conscious,Single,Fixed morning schedule,Bus,Bus,75,1.01,26,False
+103,Citizen_103,32,Healthcare Worker,96583,Budget conscious,Single,Evening schedule,Rickshaw,Rickshaw,153,0.46,26,False
+104,Citizen_104,22,Freelancer,98575,Budget conscious,Married,Fixed morning schedule,Bus,Bus,123,2.2,20,False
+105,Citizen_105,59,Freelancer,81045,Convenience oriented,Single,Fixed morning schedule,Bus,Bus,197,0.88,26,False
+106,Citizen_106,42,Driver,33435,Convenience oriented,Single,Flexible schedule,Bus,Bus,104,6.84,18,True
+107,Citizen_107,63,Office Worker,95916,Flexible,Single,Flexible schedule,Bus,Bus,109,2.62,18,False
+108,Citizen_108,47,Office Worker,102811,Flexible,With family,Fixed morning schedule,Bus,Bus,137,4.68,26,False
+109,Citizen_109,25,Office Worker,96333,Budget conscious,With family,Evening schedule,Bus,Bus,125,2.95,24,False
+110,Citizen_110,28,Driver,56885,Environment conscious,With family,Flexible schedule,Bus,Bus,146,2.3,20,False
+111,Citizen_111,24,Office Worker,92820,Routine driven,Single,Flexible schedule,Carpool,Carpool,157,1.66,24,False
+112,Citizen_112,46,Shopkeeper,65393,Budget conscious,With family,Shift-based schedule,Bus,Bus,96,2.88,26,False
+113,Citizen_113,60,Office Worker,49621,Routine driven,Married,Evening schedule,Carpool,Carpool,180,1.63,24,False
+114,Citizen_114,52,Shopkeeper,28765,Environment conscious,Married,Evening schedule,Walking,Walking,118,2.29,22,False
+115,Citizen_115,22,Student,21545,Flexible,Single,Shift-based schedule,Bus,Bus,116,3.36,18,False
+116,Citizen_116,29,Freelancer,101394,Convenience oriented,Single,Flexible schedule,Bus,Bus,140,0.83,24,False
+117,Citizen_117,44,Student,24212,Routine driven,With family,Evening schedule,Bus,Bus,89,0.4,20,False
+118,Citizen_118,37,Student,15785,Flexible,With family,Flexible schedule,Carpool,Carpool,70,2.08,20,False
+119,Citizen_119,48,Office Worker,62635,Convenience oriented,With family,Shift-based schedule,Carpool,Carpool,131,1.08,26,False
+120,Citizen_120,54,Driver,28959,Routine driven,Single,Flexible schedule,Walking,Walking,141,9.04,20,False
+121,Citizen_121,28,Office Worker,49345,Budget conscious,Married,Flexible schedule,Bus,Bus,127,1.43,24,False
+122,Citizen_122,55,Student,18998,Flexible,Single,Fixed morning schedule,Bus,Bus,50,0.75,22,False
+123,Citizen_123,65,Unemployed,7241,Environment conscious,With family,Fixed morning schedule,Bus,Bus,105,2.5,24,False
+124,Citizen_124,26,Driver,45055,Routine driven,Married,Fixed morning schedule,Walking,Walking,150,1.67,26,True
+125,Citizen_125,22,Office Worker,34007,Budget conscious,Married,Fixed morning schedule,Bus,Bus,133,2.99,18,False
+126,Citizen_126,55,Office Worker,52518,Convenience oriented,With family,Evening schedule,Bus,Bus,195,0.57,26,False
+127,Citizen_127,24,Freelancer,45752,Convenience oriented,Single,Evening schedule,Walking,Walking,137,2.21,18,False
+128,Citizen_128,55,Office Worker,97311,Budget conscious,Single,Fixed morning schedule,Bus,Bus,211,1.8,26,False
+129,Citizen_129,57,Office Worker,63657,Convenience oriented,With family,Fixed morning schedule,Bus,Bus,195,5.2,22,False
+130,Citizen_130,35,Office Worker,51279,Routine driven,Single,Flexible schedule,Bus,Bus,150,0.4,18,False
+131,Citizen_131,37,Driver,20873,Flexible,Married,Fixed morning schedule,Bus,Bus,70,4.05,26,True
+132,Citizen_132,27,Freelancer,67266,Budget conscious,Married,Evening schedule,Rickshaw,Rickshaw,141,0.69,22,False
+133,Citizen_133,19,Healthcare Worker,71773,Convenience oriented,Married,Flexible schedule,Bus,Bus,83,1.55,24,False
+134,Citizen_134,36,Shopkeeper,29358,Routine driven,With family,Shift-based schedule,Walking,Walking,50,2.73,18,False
+135,Citizen_135,60,Student,16963,Flexible,Married,Shift-based schedule,Bus,Bus,85,2.73,26,False
+136,Citizen_136,46,Student,14482,Environment conscious,Single,Fixed morning schedule,Bus,Bus,141,0.66,22,False
+137,Citizen_137,59,Student,18031,Convenience oriented,Single,Shift-based schedule,Bus,Bus,59,1.17,24,False
+138,Citizen_138,62,Freelancer,18716,Environment conscious,Single,Fixed morning schedule,Walking,Walking,50,0.4,26,False
+139,Citizen_139,43,Driver,50524,Environment conscious,With family,Fixed morning schedule,Bus,Bus,168,3.62,22,False
+140,Citizen_140,64,Student,21027,Flexible,Married,Shift-based schedule,Bus,Bus,50,0.7,22,False
+141,Citizen_141,27,Office Worker,43433,Routine driven,Married,Flexible schedule,Bus,Bus,114,5.73,22,False
+142,Citizen_142,62,Freelancer,107237,Convenience oriented,Married,Flexible schedule,Walking,Walking,183,1.82,24,False
+143,Citizen_143,34,Office Worker,107471,Flexible,Married,Shift-based schedule,Rickshaw,Rickshaw,133,2.02,20,False
+144,Citizen_144,30,Healthcare Worker,77919,Flexible,Single,Evening schedule,Walking,Walking,172,1.0,26,False
+145,Citizen_145,45,Freelancer,120953,Budget conscious,Single,Flexible schedule,Walking,Walking,206,2.12,24,False
+146,Citizen_146,40,Office Worker,42262,Flexible,Married,Shift-based schedule,Rickshaw,Rickshaw,103,2.18,22,False
+147,Citizen_147,55,Student,13695,Routine driven,With family,Shift-based schedule,Carpool,Carpool,119,0.4,18,False
+148,Citizen_148,35,Freelancer,81655,Flexible,Married,Shift-based schedule,Walking,Walking,63,3.55,20,False
+149,Citizen_149,56,Student,22625,Budget conscious,Single,Shift-based schedule,Rickshaw,Rickshaw,109,1.17,22,False
+150,Citizen_150,25,Healthcare Worker,82177,Environment conscious,Married,Shift-based schedule,Bus,Bus,95,1.3,22,False
+151,Citizen_151,27,Student,16485,Convenience oriented,With family,Flexible schedule,Bus,Bus,120,0.4,26,False
+152,Citizen_152,59,Shopkeeper,89334,Convenience oriented,Married,Flexible schedule,Bus,Bus,164,1.76,26,True
+153,Citizen_153,51,Student,9069,Routine driven,With family,Shift-based schedule,Carpool,Carpool,81,3.94,18,False
+154,Citizen_154,25,Driver,62037,Routine driven,Married,Shift-based schedule,Bus,Bus,135,1.53,18,True
+155,Citizen_155,27,Teacher,64564,Budget conscious,With family,Evening schedule,Rickshaw,Rickshaw,196,2.75,26,True
+156,Citizen_156,63,Freelancer,56626,Flexible,With family,Fixed morning schedule,Walking,Walking,169,2.04,26,False
+157,Citizen_157,39,Office Worker,63816,Routine driven,Single,Evening schedule,Bus,Bus,153,1.83,24,False
+158,Citizen_158,47,Unemployed,20879,Flexible,Single,Flexible schedule,Carpool,Carpool,50,1.32,22,True
+159,Citizen_159,29,Unemployed,1016,Budget conscious,Married,Flexible schedule,Bus,Bus,72,1.6,26,False
+160,Citizen_160,27,Shopkeeper,75340,Budget conscious,Married,Fixed morning schedule,Carpool,Carpool,95,1.48,18,False
+161,Citizen_161,63,Office Worker,77779,Routine driven,Single,Fixed morning schedule,Bus,Bus,142,2.13,24,False
+162,Citizen_162,28,Office Worker,93680,Flexible,Single,Evening schedule,Bus,Bus,140,3.33,22,False
+163,Citizen_163,38,Office Worker,104624,Convenience oriented,Single,Evening schedule,Walking,Walking,162,4.47,24,False
+164,Citizen_164,40,Unemployed,433,Routine driven,Married,Evening schedule,Rickshaw,Rickshaw,78,1.63,24,False
+165,Citizen_165,59,Shopkeeper,31902,Flexible,With family,Evening schedule,Walking,Walking,102,2.23,20,False
+166,Citizen_166,42,Driver,35358,Convenience oriented,Single,Flexible schedule,Rickshaw,Rickshaw,50,0.62,18,False
+167,Citizen_167,60,Healthcare Worker,50215,Convenience oriented,Single,Flexible schedule,Bus,Bus,99,1.83,20,False
+168,Citizen_168,54,Freelancer,98680,Flexible,Single,Flexible schedule,Bus,Bus,180,3.61,20,False
+169,Citizen_169,44,Student,19142,Environment conscious,With family,Fixed morning schedule,Rickshaw,Rickshaw,51,0.79,26,False
+170,Citizen_170,29,Driver,31012,Routine driven,Single,Shift-based schedule,Bus,Bus,82,5.04,24,False
+171,Citizen_171,24,Teacher,43275,Environment conscious,With family,Fixed morning schedule,Bus,Bus,80,3.1,26,False
+172,Citizen_172,59,Shopkeeper,19704,Environment conscious,With family,Flexible schedule,Carpool,Carpool,81,0.63,22,False
+173,Citizen_173,40,Student,16613,Routine driven,With family,Shift-based schedule,Walking,Walking,100,3.25,18,False
+174,Citizen_174,58,Driver,21228,Budget conscious,Married,Evening schedule,Bus,Bus,80,0.91,20,False
+175,Citizen_175,34,Unemployed,10796,Routine driven,Single,Evening schedule,Bus,Bus,103,1.04,26,False
+176,Citizen_176,50,Driver,18147,Flexible,With family,Shift-based schedule,Bus,Bus,118,1.11,18,False
+177,Citizen_177,29,Driver,37753,Flexible,Married,Evening schedule,Bus,Bus,95,1.22,20,False
+178,Citizen_178,36,Driver,45205,Convenience oriented,With family,Shift-based schedule,Walking,Walking,151,0.51,18,False
+179,Citizen_179,56,Office Worker,86955,Convenience oriented,Single,Fixed morning schedule,Bus,Bus,93,1.14,18,False
+180,Citizen_180,59,Office Worker,87990,Routine driven,Married,Fixed morning schedule,Bus,Bus,163,1.82,26,False
+181,Citizen_181,54,Healthcare Worker,37827,Environment conscious,Married,Fixed morning schedule,Bus,Bus,50,4.5,20,False
+182,Citizen_182,56,Freelancer,76968,Budget conscious,With family,Evening schedule,Bus,Bus,148,2.58,22,False
+183,Citizen_183,37,Freelancer,87684,Budget conscious,Single,Flexible schedule,Rickshaw,Rickshaw,151,1.08,26,False
+184,Citizen_184,28,Freelancer,23335,Environment conscious,With family,Evening schedule,Walking,Walking,50,2.75,18,False
+185,Citizen_185,52,Unemployed,2648,Budget conscious,With family,Fixed morning schedule,Rickshaw,Rickshaw,82,4.08,24,False
+186,Citizen_186,29,Student,24736,Flexible,With family,Shift-based schedule,Bus,Bus,130,2.17,26,False
+187,Citizen_187,50,Healthcare Worker,56055,Budget conscious,With family,Shift-based schedule,Carpool,Carpool,163,1.72,26,True
+188,Citizen_188,48,Office Worker,55221,Environment conscious,With family,Evening schedule,Bus,Bus,150,1.15,20,True
+189,Citizen_189,32,Freelancer,104695,Flexible,With family,Shift-based schedule,Walking,Walking,184,1.74,18,False
+190,Citizen_190,45,Healthcare Worker,58820,Routine driven,Single,Shift-based schedule,Rickshaw,Rickshaw,172,4.76,20,True
+191,Citizen_191,53,Student,12197,Environment conscious,Married,Flexible schedule,Bus,Bus,71,1.84,24,False
+192,Citizen_192,19,Teacher,45382,Flexible,Married,Fixed morning schedule,Rickshaw,Rickshaw,154,0.74,22,False
+193,Citizen_193,27,Shopkeeper,40352,Budget conscious,Single,Flexible schedule,Walking,Walking,70,1.83,26,False
+194,Citizen_194,33,Freelancer,109992,Convenience oriented,Single,Fixed morning schedule,Bus,Bus,186,3.22,26,False
+195,Citizen_195,57,Student,15558,Convenience oriented,Married,Flexible schedule,Carpool,Carpool,91,1.34,22,False
+196,Citizen_196,34,Office Worker,84889,Environment conscious,Single,Shift-based schedule,Bus,Bus,121,0.56,20,False
+197,Citizen_197,50,Office Worker,105998,Routine driven,Single,Flexible schedule,Bus,Bus,160,1.07,24,False
+198,Citizen_198,45,Teacher,74244,Budget conscious,Married,Shift-based schedule,Walking,Walking,209,4.41,18,False
+199,Citizen_199,50,Healthcare Worker,80361,Flexible,Single,Flexible schedule,Bus,Bus,144,0.8,22,False
+200,Citizen_200,57,Teacher,67272,Budget conscious,Married,Evening schedule,Bus,Bus,104,1.44,26,False

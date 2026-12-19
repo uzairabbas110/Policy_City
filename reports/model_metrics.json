@@ -1,0 +1,100 @@
+{
+  "project": "The Policy City",
+  "data_note": "Synthetic simulated data; metrics measure fit to the simulation generator, not real-world accuracy.",
+  "random_state": 42,
+  "citizens": 200,
+  "policy_scenarios": 1200,
+  "clustering": {
+    "clusters": 4,
+    "silhouette_score": 0.1440858282660664,
+    "cluster_sizes": {
+      "0": 48,
+      "1": 57,
+      "2": 55,
+      "3": 40
+    }
+  },
+  "classification": {
+    "accuracy": 0.7916666666666666,
+    "classification_report": {
+      "Bus": {
+        "precision": 0.8961748633879781,
+        "recall": 0.8586387434554974,
+        "f1-score": 0.8770053475935828,
+        "support": 191.0
+      },
+      "Carpool": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 3.0
+      },
+      "Rickshaw": {
+        "precision": 0.2,
+        "recall": 0.3,
+        "f1-score": 0.24,
+        "support": 10.0
+      },
+      "Walking": {
+        "precision": 0.5609756097560976,
+        "recall": 0.6388888888888888,
+        "f1-score": 0.5974025974025974,
+        "support": 36.0
+      },
+      "accuracy": 0.7916666666666666,
+      "macro avg": {
+        "precision": 0.41428761828601895,
+        "recall": 0.44938190808609657,
+        "f1-score": 0.42860198624904505,
+        "support": 240.0
+      },
+      "weighted avg": {
+        "precision": 0.8056855035763472,
+        "recall": 0.7916666666666666,
+        "f1-score": 0.7975604787369494,
+        "support": 240.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        164,
+        0,
+        10,
+        17
+      ],
+      [
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        5,
+        1,
+        3,
+        1
+      ],
+      [
+        12,
+        0,
+        1,
+        23
+      ]
+    ],
+    "class_labels": [
+      "Bus",
+      "Carpool",
+      "Rickshaw",
+      "Walking"
+    ],
+    "test_citizen_count": 40,
+    "test_scenario_count": 240
+  },
+  "regression": {
+    "mae_rupees": 56.9495344812938,
+    "rmse_rupees": 148.7593932954415,
+    "r2": 0.9877141183626721,
+    "test_citizen_count": 40,
+    "test_scenario_count": 240
+  }
+}

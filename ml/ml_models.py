@@ -1,0 +1,90 @@
+"""Stable inference interface used by Member 4's simulation/backend module."""
+from pathlib import Path
+from functools import lru_cache
+import joblib
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_DIR = ROOT / "models"
+
+class PolicyCityModels:
+    """Loads trained artifacts once and exposes small backend-friendly methods."""
+    def __init__(self, model_dir=None):
+        directory = Path(model_dir) if model_dir else MODEL_DIR
+        required = {
+            "clustering": directory / "clustering.pkl",
+            "classifier": directory / "classifier.pkl",
+            "regressor": directory / "regressor.pkl",
+        }
+        missing = [str(path) for path in required.values() if not path.exists()]
+        if missing:
+            raise FileNotFoundError(
+                "Trained model files are missing. Run `python ml/train_models.py` first. "
+                + ", ".join(missing)
+            )
+        self.clustering = joblib.load(required["clustering"])
+        self.classifier = joblib.load(required["classifier"])
+        self.regressor = joblib.load(required["regressor"])
+
+    @staticmethod
+    def _normalise_profile(citizen, bus_fare=50):
+        """Accept the agreed shared citizen schema plus optional extended fields."""
+        profile = dict(citizen)
+        transport = profile.get("transport", profile.get("preferred_transport", "Bus"))
+        profile.setdefault("preferred_transport", transport)
+        profile.setdefault("transport", transport)
+        profile.setdefault("personality", "Budget conscious")
+        profile.setdefault("family_status", "Single")
+        profile.setdefault("daily_routine", "Fixed morning schedule")
+        profile.setdefault("age", 25)
+        profile.setdefault("monthly_income", 25000)
+        profile.setdefault("daily_budget", 100)
+        profile.setdefault("commute_distance_km", 3.0)
+        profile.setdefault("commute_days_per_month", 22)
+        profile.setdefault("accessibility_need", False)
+        profile["policy_bus_fare"] = float(bus_fare)
+        return profile
+
+    def predict_transport(self, citizen, bus_fare=80):
+        """Predict likely mode after a fare change; returns label and probabilities."""
+        row = self._normalise_profile(citizen, bus_fare)
+        frame = pd.DataFrame([row])
+        label = str(self.classifier.predict(frame)[0])
+        probabilities = self.classifier.predict_proba(frame)[0]
+        return {
+            "predicted_transport": label,
+            "probabilities": {
+                str(name): round(float(prob), 4)
+                for name, prob in zip(self.classifier.classes_, probabilities)
+            }
+        }
+
+    def estimate_transport_expense(self, citizen, bus_fare=80, transport_choice=None):
+        """Estimate monthly expense in PKR; classifier supplies mode if omitted."""
+        row = self._normalise_profile(citizen, bus_fare)
+        if transport_choice is None:
+            transport_choice = self.predict_transport(citizen, bus_fare)["predicted_transport"]
+        row["transport_choice_after_policy"] = transport_choice
+        prediction = float(self.regressor.predict(pd.DataFrame([row]))[0])
+        return round(max(0.0, prediction), 2)
+
+    def assign_clusters(self, citizens):
+        """Return a cluster ID for each citizen profile."""
+        rows = [self._normalise_profile(c, 50) for c in citizens]
+        frame = pd.DataFrame(rows)
+        labels = self.clustering.predict(frame)
+        return [{"citizen_id": c.get("citizen_id"), "cluster_id": int(label)}
+                for c, label in zip(citizens, labels)]
+
+    def analyze_citizen(self, citizen, bus_fare=80):
+        """Combined result convenient for a policy simulation."""
+        prediction = self.predict_transport(citizen, bus_fare)
+        expense = self.estimate_transport_expense(
+            citizen, bus_fare, prediction["predicted_transport"]
+        )
+        return {**prediction, "estimated_monthly_transport_expense": expense}
+
+@lru_cache(maxsize=1)
+def get_models():
+    """Cached singleton for API/backend use."""
+    return PolicyCityModels()
