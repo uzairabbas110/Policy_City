@@ -763,10 +763,89 @@ def react(
     engine = get_agent_engine()
     norm_citizen = normalize_citizen_record(citizen)
     pol = dict(policy or {})
+    policy_name = str(pol.get("policy", pol.get("policy_type", "bus_fare")))
+    fairness = pol.get("fairness") if isinstance(pol.get("fairness"), dict) else {}
+
+    # Custom user-created policy reaction (bilingual EN + UR, sentiment-accurate)
+    if policy_name != "bus_fare" or fairness.get("custom_policy"):
+        old_val = float(pol.get("old_fare", 0.0))
+        new_val = float(pol.get("new_fare", 0.0))
+        category = str(fairness.get("category", "Urban Policy"))
+        mood = str(fairness.get("sentiment", "positive" if new_val <= old_val else "negative"))
+        occ = str(norm_citizen.get("occupation", "Citizen"))
+        cur_mode = str(outcome.get("current_transport", norm_citizen.get("transport", "Bus")))
+        change = outcome.get("change") if isinstance(outcome.get("change"), dict) else None
+        from_mode = change.get("from_mode") if change else None
+
+        if mood == "positive":
+            if from_mode and from_mode != cur_mode:
+                en = (
+                    f"[Simulated AI] I'm really happy with '{policy_name}' ({old_val:g} → {new_val:g})! "
+                    f"As a {occ}, this {category.lower()} improvement let me switch from {from_mode} to {cur_mode}."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے بہت خوش ہوں! "
+                    f"بطور {occ} اس مثبت تبدیلی کی بدولت میں نے {from_mode} چھوڑ کر {cur_mode} اختیار کر لیا ہے۔"
+                )
+            else:
+                en = (
+                    f"[Simulated AI] Great initiative! '{policy_name}' ({old_val:g} → {new_val:g}) is a welcome "
+                    f"{category.lower()} relief for a {occ} commuting via {cur_mode}."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] بہترین اقدام! '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) "
+                    f"بطور {occ} میرے {cur_mode} کے سفر کے لیے خوش آئند ریلیف ہے۔"
+                )
+            sentiment = "positive"
+        elif mood == "negative":
+            if from_mode and from_mode != cur_mode:
+                en = (
+                    f"[Simulated AI] I am angry about '{policy_name}' ({old_val:g} → {new_val:g})! "
+                    f"As a {occ}, the extra burden forced me to drop {from_mode} and switch to {cur_mode}."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے سخت ناراض ہوں! "
+                    f"بطور {occ} بڑھتے بوجھ کی وجہ سے مجھے مجبوراً {from_mode} چھوڑ کر {cur_mode} اپنانا پڑا۔"
+                )
+            else:
+                en = (
+                    f"[Simulated AI] I'm frustrated with '{policy_name}' ({old_val:g} → {new_val:g})—as a {occ}, "
+                    f"this {category.lower()} policy puts unfair pressure on my daily budget."
+                )
+                ur = (
+                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے پریشان ہوں—بطور "
+                    f"{occ} اس سے میرے روزانہ بجٹ پر غیر منصفانہ بوجھ پڑ رہا ہے۔"
+                )
+            sentiment = "negative"
+        else:
+            en = (
+                f"[Simulated AI] As a {occ}, I'm monitoring '{policy_name}' ({old_val:g} → {new_val:g}) "
+                f"while continuing my daily {cur_mode} commute."
+            )
+            ur = (
+                f"[نقلی اے آئی ردعمل] بطور {occ} میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) کا "
+                f"جائزہ لے رہا ہوں اور اپنا {cur_mode} کا سفر جاری رکھے ہوئے ہوں۔"
+            )
+            sentiment = "neutral"
+
+        return {
+            "reaction": f"{en}\n{ur}",
+            "reaction_en": en,
+            "reaction_ur": ur,
+            "sentiment": sentiment,
+            "new_transport": cur_mode,
+            "recommended_transport": cur_mode,
+            "daily_cost": outcome.get("daily_transport_cost"),
+            "budget_exceeded": sentiment == "negative",
+            "reasoning_tags": ["custom_policy", category.lower(), sentiment],
+            "decision_source": "llm_mock",
+            "simulated": True,
+        }
+
     old_fare = float(pol.get("old_fare", outcome.get("baseline_fare", 50.0)))
     new_fare = float(pol.get("new_fare", outcome.get("current_fare", 80.0)))
     policy_req = {
-        "policy_type": str(pol.get("policy", pol.get("policy_type", "bus_fare"))),
+        "policy_type": policy_name,
         "old_fare": old_fare,
         "new_fare": new_fare,
     }

@@ -175,6 +175,17 @@ class PolicyRequest(BaseModel):
     csp_enabled: Optional[bool] = None
 
 
+class CustomPolicyRequest(BaseModel):
+    """Body of POST /api/policy/custom for user-created urban policies."""
+
+    policy_name: str = Field(min_length=1, max_length=120)
+    category: Literal["Transportation", "Environment", "Education", "Safety", "Other"] = "Other"
+    description: str = Field(default="", max_length=1000)
+    old_value: float = Field(ge=0, le=100_000, allow_inf_nan=False)
+    new_value: float = Field(ge=0, le=100_000, allow_inf_nan=False)
+    direction: Literal["auto", "lower_is_better", "higher_is_better"] = "auto"
+
+
 class ConstraintViolation(BaseModel):
     constraint: str
     scope: Literal["policy", "citizen", "group"]

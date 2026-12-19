@@ -1889,3 +1889,15 @@ textarea:focus-visible {
   background: #f1f5f9;
   color: #475569;
 }
+
+.map-policy-select {
+  border: 1px solid #d5d0ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #24243a;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  max-width: 240px;
+  outline: none;
+}

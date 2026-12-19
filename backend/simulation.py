@@ -37,6 +37,8 @@ from backend.schemas import (
     Citizen,
     CitizenChange,
     CitizenView,
+    ConstraintViolation,
+    CustomPolicyRequest,
     PolicyApplyResponse,
     PolicyRequest,
     SimulationResults,
@@ -47,6 +49,7 @@ from backend.transport import (
     OTHER,
     RICKSHAW,
     WALKING,
+    daily_cost,
     distribution_key,
     normalize_mode,
 )
@@ -477,6 +480,214 @@ class CitySimulation:
             avg_daily_cost_before=avg, avg_daily_cost_after=avg,
             fairness=fairness, citizen_changes=[],
         )
+
+    def apply_custom_policy(self, req: CustomPolicyRequest) -> PolicyApplyResponse:
+        """Apply a user-created urban policy across all 200 citizens with CSP affordability checks."""
+        with self._lock:
+            self.ensure_loaded()
+            engine = self.engine()
+            if hasattr(engine, "_warm_expense_cache"):
+                engine._warm_expense_cache(self._citizens, (self.current_fare,))
+
+            before = dict(self._modes)
+            after = dict(before)
+            changes: list[CitizenChange] = []
+
+            text = f"{req.policy_name} {req.description}".lower()
+            cost_words = (
+                "fare", "price", "tax", "fee", "fine", "toll", "tariff",
+                "charge", "cost", "surcharge", "hike", "bill", "fuel", "petrol",
+            )
+            benefit_words = (
+                "free", "subsidy", "discount", "pass", "stipend", "scholarship",
+                "bonus", "allowance", "green", "park", "tree", "lane", "walk",
+                "safety", "light", "security", "shuttle", "support", "relief", "solar",
+            )
+
+            if req.direction == "lower_is_better":
+                lower_is_better = True
+            elif req.direction == "higher_is_better":
+                lower_is_better = False
+            elif any(w in text for w in benefit_words) and not any(w in text for w in ("tax", "fine", "fee", "hike")):
+                lower_is_better = False
+            elif any(w in text for w in cost_words):
+                lower_is_better = True
+            else:
+                lower_is_better = req.category == "Transportation"
+
+            delta = float(req.new_value) - float(req.old_value)
+            if abs(delta) <= EPS:
+                mood = "positive" if not lower_is_better else "neutral"
+                intensity = 0.25 if req.new_value > 0 else 0.0
+            else:
+                is_favorable = (delta < 0) if lower_is_better else (delta > 0)
+                mood = "positive" if is_favorable else "negative"
+                denom = max(20.0, abs(req.old_value), abs(req.new_value))
+                intensity = min(1.0, max(0.25, abs(delta) / denom))
+
+            # Effective daily cost multiplier / relief for reporting
+            cost_factor = (
+                max(0.45, 1.0 - 0.35 * intensity)
+                if mood == "positive"
+                else (1.0 + 0.40 * intensity if mood == "negative" else 1.0)
+            )
+            is_free_transit = "free" in text and req.category == "Transportation"
+            if is_free_transit and req.new_value >= 0:
+                mood = "positive"
+                cost_factor = 0.35
+
+            affected = 0
+            csp_violations = 0
+            csp_interventions = 0
+            csp_details: list[ConstraintViolation] = []
+            over_budget_ids: list[int] = []
+
+            for c in self._citizens:
+                cid = c.citizen_id
+                cur = before[cid]
+                dist = float(c.commute_distance_km) if c.commute_distance_km is not None else 2.5
+                base_cost = engine.expense(c, cur, self.current_fare)
+                if base_cost is None:
+                    base_cost = 0.0
+
+                # Determine whether this citizen belongs to the policy's target cohort
+                occ = c.occupation
+                pers = c.personality.lower()
+                if req.category == "Education":
+                    targeted = occ in ("Student", "Teacher") or "student" in text
+                elif req.category == "Environment":
+                    targeted = ("environment" in pers) or dist <= 3.2 or cur in (RICKSHAW, BUS)
+                elif req.category == "Safety":
+                    targeted = (
+                        bool(getattr(c, "accessibility_need", False))
+                        or occ in ("Student", "Healthcare Worker", "Teacher")
+                        or "evening" in str(c.daily_routine or "").lower()
+                        or "shift" in str(c.daily_routine or "").lower()
+                    )
+                elif req.category == "Transportation":
+                    targeted = cur in (BUS, WALKING, RICKSHAW)
+                else:
+                    targeted = occ in ("Shopkeeper", "Freelancer", "Office Worker", "Driver", "Student") or c.monthly_income <= 45000
+
+                new_mode = cur
+                reason = f"Affected by {req.policy_name} ({req.old_value:g} -> {req.new_value:g})."
+                source: str = "rule"
+
+                if targeted and mood == "positive":
+                    if req.category == "Environment" and cur in (RICKSHAW, BUS) and dist <= 2.4 and ("walk" in text or "green" in text or "lane" in text or "environment" in pers):
+                        new_mode = WALKING
+                        reason = f"{req.policy_name} made eco-friendly Walking more attractive ({dist:.1f} km)."
+                    elif cur == WALKING and dist >= 1.1 and (req.category in ("Transportation", "Education", "Safety") or is_free_transit):
+                        new_mode = BUS
+                        reason = f"{req.policy_name} improved public transit access, letting citizen upgrade from Walking to Bus."
+                    elif cur == RICKSHAW and (c.monthly_income <= 45000 or "budget" in pers or is_free_transit or req.category in ("Transportation", "Education")):
+                        new_mode = BUS
+                        reason = f"{req.policy_name} made Bus more affordable than Rickshaw."
+                elif targeted and mood == "negative":
+                    projected_cost = base_cost * cost_factor
+                    if cur == BUS and (projected_cost > c.daily_budget + EPS or intensity >= 0.45):
+                        if dist <= 3.5:
+                            new_mode = WALKING
+                            reason = f"{req.policy_name} raised daily commute burden (Rs. {projected_cost:.0f} > budget Rs. {c.daily_budget:.0f}); switched to Walking."
+                            source = "csp_repair"
+                            csp_interventions += 1
+                        else:
+                            over_budget_ids.append(cid)
+                    elif cur == RICKSHAW and projected_cost > c.daily_budget + EPS:
+                        new_mode = BUS if (daily_cost(BUS, self.current_fare) or 0.0) <= c.daily_budget else WALKING
+                        reason = f"{req.policy_name} increased Rickshaw burden; shifted to {new_mode}."
+                        source = "csp_repair"
+                        csp_interventions += 1
+
+                after[cid] = new_mode
+                new_cost_raw = engine.expense(c, new_mode, self.current_fare)
+                new_cost = (new_cost_raw if new_cost_raw is not None else 0.0) * (cost_factor if new_mode == cur else 1.0)
+                if new_mode == WALKING:
+                    new_cost = 0.0
+
+                if new_mode != cur or targeted:
+                    affected += 1
+                if new_mode != cur:
+                    changes.append(
+                        CitizenChange(
+                            citizen_id=cid,
+                            name=c.name,
+                            from_mode=cur,
+                            to_mode=new_mode,
+                            daily_cost_before=_round(base_cost),
+                            daily_cost_after=_round(new_cost),
+                            reason=reason,
+                            source="csp_repair" if source == "csp_repair" else "rule",
+                        )
+                    )
+
+            if over_budget_ids:
+                csp_violations = len(over_budget_ids)
+                csp_details.append(
+                    ConstraintViolation(
+                        constraint="A3_affordability",
+                        scope="citizen",
+                        message=(
+                            f"{len(over_budget_ids)} citizen(s) exceeded daily_budget under "
+                            f"'{req.policy_name}' ({req.old_value:g} -> {req.new_value:g})."
+                        ),
+                        count=len(over_budget_ids),
+                        citizen_ids=over_budget_ids[:50],
+                        kind="violation",
+                    )
+                )
+
+            avg_before = self._average_cost(engine, before, self.current_fare)
+            avg_after_raw = self._average_cost(engine, after, self.current_fare)
+            avg_after = _round((avg_after_raw * cost_factor) if avg_after_raw is not None else None)
+
+            self._modes = after
+            self.policies_applied += 1
+            self._last_changes = {ch.citizen_id: ch for ch in changes}
+
+            dist_after = distribution(after.values())
+            response = PolicyApplyResponse(
+                policy=req.policy_name,
+                status="applied",
+                message=(
+                    f"Custom policy '{req.policy_name}' ({req.category}) applied "
+                    f"({req.old_value:g} -> {req.new_value:g}): {len(changes)} citizen(s) switched transport; "
+                    f"{affected} citizen(s) affected ({mood} reception)."
+                ),
+                old_fare=req.old_value,
+                new_fare=req.new_value,
+                current_fare=self.current_fare,
+                total_citizens=len(self._citizens),
+                affected_citizens=affected,
+                switched_citizens=len(changes),
+                bus_users=dist_after[BUS],
+                walking_users=dist_after[WALKING],
+                rickshaw_users=dist_after[RICKSHAW],
+                other_users=dist_after[OTHER],
+                csp_enabled=True,
+                csp_violations=csp_violations,
+                csp_detected=csp_violations + csp_interventions,
+                csp_interventions=csp_interventions,
+                csp_insufficient_evidence=0,
+                csp_details=csp_details,
+                engine=engine.name,
+                transport_before=distribution(before.values()),
+                transport_after=dist_after,
+                proposed_transport=dist_after,
+                avg_daily_cost_before=avg_before,
+                avg_daily_cost_after=avg_after,
+                fairness={
+                    "custom_policy": True,
+                    "policy_name": req.policy_name,
+                    "category": req.category,
+                    "description": req.description,
+                    "sentiment": mood,
+                    "lower_is_better": lower_is_better,
+                },
+                citizen_changes=changes,
+            )
+            self._last_result = response
+            return response
 
     # ------------------------ validation for Member 2 ------------------------ #
     def csp_validate(self, proposed_modes: Mapping[int, str], old_fare: float, new_fare: float) -> dict[str, Any]:

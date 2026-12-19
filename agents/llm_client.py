@@ -365,34 +365,44 @@ class LLMClient:
         daily_cost = latest.get("new_daily_cost", None)
         old_fare = float(policy.get("old_fare", 50.0))
         new_fare = float(policy.get("new_fare", old_fare))
+        policy_name = str(policy.get("policy", policy.get("policy_type", "bus_fare")))
+        fairness = policy.get("fairness") if isinstance(policy.get("fairness"), dict) else {}
+        custom_mood = fairness.get("sentiment") if fairness.get("custom_policy") else None
         msg_lower = user_message.lower()
 
-        fare_decreased = new_fare < old_fare or "decreas" in msg_lower or "lower" in msg_lower or "cut" in msg_lower
-        fare_increased = new_fare > old_fare or "increas" in msg_lower or "hike" in msg_lower or "rais" in msg_lower or "80" in msg_lower
+        fare_decreased = (
+            custom_mood == "positive"
+            or (custom_mood is None and (new_fare < old_fare or "decreas" in msg_lower or "lower" in msg_lower or "cut" in msg_lower))
+        )
+        fare_increased = (
+            custom_mood == "negative"
+            or (custom_mood is None and (new_fare > old_fare or "increas" in msg_lower or "hike" in msg_lower or "rais" in msg_lower or "80" in msg_lower))
+        )
+        policy_label = policy_name if policy_name != "bus_fare" else "bus fare"
 
         cost_phrase = f" (~Rs. {daily_cost:.0f}/day)" if isinstance(daily_cost, (int, float)) else ""
 
-        if fare_decreased and not (new_fare > old_fare):
+        if fare_decreased and not fare_increased:
             sentiment = "positive"
             en = (
-                f"[Simulated AI - {name}] I am very happy! Lowering the bus fare from Rs. {old_fare:.0f} to "
-                f"Rs. {new_fare:.0f} is wonderful news for a {occupation} with a Rs. {budget:.0f} daily budget. "
-                f"Using {current_mode}{cost_phrase} now saves me real money every day!"
+                f"[Simulated AI - {name}] I am very happy! The '{policy_label}' update ({old_fare:.0f} → "
+                f"{new_fare:.0f}) is wonderful news for a {occupation} with a Rs. {budget:.0f} daily budget. "
+                f"Using {current_mode}{cost_phrase} now feels much more comfortable and affordable!"
             )
             ur = (
-                f"[نقلی اے آئی - {name}] میں بہت خوش ہوں! بس کرایہ {old_fare:.0f} سے کم ہو کر {new_fare:.0f} روپے "
-                f"ہونا بطور {occupation} میرے لیے بہت بڑا ریلیف ہے، اب {current_mode} استعمال کر کے میری روزانہ بچت ہو رہی ہے!"
+                f"[نقلی اے آئی - {name}] میں بہت خوش ہوں! '{policy_label}' پالیسی ({old_fare:.0f} سے {new_fare:.0f}) "
+                f"بطور {occupation} میرے لیے بہت بڑا ریلیف ہے، اب {current_mode} کا سفر زیادہ آسان اور کم خرچ ہو گیا ہے!"
             )
         elif fare_increased:
             sentiment = "negative"
             en = (
-                f"[Simulated AI - {name}] Honestly, I am angry and frustrated! Raising the bus fare from "
-                f"Rs. {old_fare:.0f} to Rs. {new_fare:.0f} hurts a {occupation} on a Rs. {budget:.0f} daily budget—"
-                f"commuting via {current_mode}{cost_phrase} is becoming unaffordable!"
+                f"[Simulated AI - {name}] Honestly, I am angry and frustrated! The '{policy_label}' change "
+                f"({old_fare:.0f} → {new_fare:.0f}) hurts a {occupation} on a Rs. {budget:.0f} daily budget—"
+                f"commuting via {current_mode}{cost_phrase} is becoming too heavy!"
             )
             ur = (
-                f"[نقلی اے آئی - {name}] سچ کہوں تو میں بہت ناراض اور پریشان ہوں! بس کرایہ {old_fare:.0f} سے "
-                f"{new_fare:.0f} روپے بڑھانا بطور {occupation} میرے {budget:.0f} روپے کے روزانہ بجٹ پر بہت بڑا بوجھ ہے!"
+                f"[نقلی اے آئی - {name}] سچ کہوں تو میں بہت ناراض اور پریشان ہوں! '{policy_label}' پالیسی "
+                f"({old_fare:.0f} سے {new_fare:.0f}) بطور {occupation} میرے {budget:.0f} روپے کے روزانہ بجٹ پر بہت بڑا بوجھ ہے!"
             )
         else:
             sentiment = str(latest.get("sentiment", "neutral"))

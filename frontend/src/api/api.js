@@ -66,6 +66,27 @@ export function applyBusFarePolicy(oldFare, newFare) {
   });
 }
 
+export function applyCustomPolicy({
+  policyName,
+  category,
+  description = "",
+  oldValue,
+  newValue,
+  direction = "auto",
+}) {
+  return request("/api/policy/custom", {
+    method: "POST",
+    body: JSON.stringify({
+      policy_name: String(policyName),
+      category: String(category || "Other"),
+      description: String(description || ""),
+      old_value: Number(oldValue),
+      new_value: Number(newValue),
+      direction,
+    }),
+  });
+}
+
 export function fetchSimulationResults() {
   return request("/api/simulation/results");
 }

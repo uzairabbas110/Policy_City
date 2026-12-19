@@ -19,6 +19,7 @@ from backend.schemas import (
     CitizenProfile,
     CitizenView,
     CSPExperimentResponse,
+    CustomPolicyRequest,
     HealthResponse,
     ImprovementRunResponse,
     PolicyApplyResponse,
@@ -151,6 +152,12 @@ def apply_policy(req: PolicyRequest, sim: CitySimulation = Depends(get_sim)) -> 
                    "to compare CSP ON and OFF (or start the server with POLICY_CITY_ALLOW_CSP_BYPASS=true).",
         )
     return sim.apply_policy(req)
+
+
+@router.post("/policy/custom", response_model=PolicyApplyResponse)
+def apply_custom_policy(req: CustomPolicyRequest, sim: CitySimulation = Depends(get_sim)) -> PolicyApplyResponse:
+    """Apply any user-created urban policy across the city simulation."""
+    return sim.apply_custom_policy(req)
 
 
 @router.get("/simulation/results", response_model=SimulationResults)

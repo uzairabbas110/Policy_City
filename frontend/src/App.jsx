@@ -9,6 +9,7 @@ import {
   fetchCitizens,
   fetchCitizenProfile,
   applyBusFarePolicy,
+  applyCustomPolicy,
   fetchSimulationResults,
   resetSimulation,
   chatWithCitizen,
@@ -883,6 +884,9 @@ function CityScene({
   const policyMood = useMemo(() => {
     if (!lastPolicyResponse) return "neutral";
     if (lastPolicyResponse.status === "rejected") return "angry";
+    const customSentiment = lastPolicyResponse.fairness?.sentiment;
+    if (customSentiment === "positive") return "happy";
+    if (customSentiment === "negative") return "angry";
     if (Number(lastPolicyResponse.new_fare) < Number(lastPolicyResponse.old_fare)) return "happy";
     if (Number(lastPolicyResponse.new_fare) > Number(lastPolicyResponse.old_fare)) return "angry";
     return "neutral";
@@ -1550,14 +1554,34 @@ function App() {
       return;
     }
 
-    if (targetPolicy.id === 1 && backendOnline) {
-      const oldFare = Number(simResults?.current_fare ?? appliedValues[1] ?? 50);
+    if (backendOnline) {
       setIsApplying(true);
-      setStatus(
-        `Evaluating bus fare Rs. ${oldFare} → Rs. ${value} with ML models & CSP Safety Gate...`
-      );
       try {
-        const res = await applyBusFarePolicy(oldFare, value);
+        let res;
+        let oldVal;
+        if (targetPolicy.id === 1) {
+          oldVal = Number(simResults?.current_fare ?? appliedValues[1] ?? 50);
+          setStatus(
+            `Evaluating bus fare Rs. ${oldVal} → Rs. ${value} with ML models & CSP Safety Gate...`
+          );
+          res = await applyBusFarePolicy(oldVal, value);
+          setAppliedValues((prev) => ({ ...prev, 1: res.current_fare }));
+        } else {
+          const prevApplied = appliedValues[targetPolicy.id];
+          oldVal = prevApplied !== undefined && prevApplied !== null ? Number(prevApplied) : 0;
+          setStatus(
+            `Applying "${targetPolicy.name}" (${oldVal} → ${value}) across 200 citizens...`
+          );
+          res = await applyCustomPolicy({
+            policyName: targetPolicy.name,
+            category: targetPolicy.category,
+            description: targetPolicy.description,
+            oldValue: oldVal,
+            newValue: value
+          });
+          setAppliedValues((prev) => ({ ...prev, [targetPolicy.id]: value }));
+        }
+
         setLastPolicyResponse(res);
 
         const [updatedSim, updatedCitizens] = await Promise.all([
@@ -1567,22 +1591,21 @@ function App() {
         setSimResults(updatedSim);
         setCitizens(updatedCitizens);
         setSimulationCount(updatedSim?.policies_applied ?? simulationCount + 1);
-        setAppliedValues((prev) => ({ ...prev, 1: res.current_fare }));
 
         if (selectedCitizenId != null) {
           loadSelectedProfile(selectedCitizenId, true);
         }
 
         // Trigger live floating English+Urdu reaction bubbles right on the 3D map
-        refreshMapReactionsForPolicy(updatedCitizens, res, oldFare, value);
+        refreshMapReactionsForPolicy(updatedCitizens, res, oldVal, value);
 
         if (res.status === "rejected") {
           setStatus(
-            `CSP Gate BLOCKED Rs. ${oldFare} → Rs. ${value}: ${res.message} (${res.csp_detected} violation(s) detected).`
+            `CSP Gate BLOCKED "${targetPolicy.name}" (${oldVal} → ${value}): ${res.message} (${res.csp_detected} violation(s) detected).`
           );
         } else {
           setStatus(
-            `Applied (${res.engine}): ${res.message} CSP violations: ${res.csp_violations}.`
+            `Applied "${targetPolicy.name}" (${res.engine}): ${res.message} CSP violations: ${res.csp_violations}.`
           );
         }
       } catch (err) {
@@ -1593,17 +1616,13 @@ function App() {
       return;
     }
 
-    // Fallback or user-created custom policy preview
+    // Offline fallback mode
     setAppliedValues((previous) => ({
       ...previous,
-      [selectedPolicyId]: value
+      [targetId]: value
     }));
     setSimulationCount((count) => count + 1);
-    setStatus(
-      selectedPolicy.id === 1
-        ? `"${selectedPolicy.name}" applied in offline demo mode.`
-        : `"${selectedPolicy.name}" saved in frontend preview (live backend currently simulates bus_fare).`
-    );
+    setStatus(`"${targetPolicy.name}" applied in offline demo mode.`);
   };
 
   /* RESET POLICY */
@@ -1613,9 +1632,9 @@ function App() {
     const targetPolicy = policies.find((p) => p.id === targetId) || selectedPolicy;
     if (!targetPolicy || isApplying) return;
 
-    if (targetPolicy.id === 1 && backendOnline) {
+    if (backendOnline) {
       setIsApplying(true);
-      setStatus("Resetting city simulation to baseline fare...");
+      setStatus("Resetting city simulation to baseline...");
       try {
         const sim = await resetSimulation(false);
         const updatedCitizens = await fetchCitizens();
@@ -1627,14 +1646,19 @@ function App() {
         const baseFare = sim?.baseline_fare ?? 50;
         setPolicies((previous) =>
           previous.map((policy) =>
-            policy.id === 1 ? { ...policy, value: baseFare } : policy
+            policy.id === targetPolicy.id
+              ? { ...policy, value: policy.id === 1 ? baseFare : policy.originalValue }
+              : policy
           )
         );
-        setAppliedValues((previous) => ({ ...previous, 1: baseFare }));
+        setAppliedValues((previous) => ({
+          ...previous,
+          [targetPolicy.id]: targetPolicy.id === 1 ? baseFare : null
+        }));
         if (selectedCitizenId != null) {
           loadSelectedProfile(selectedCitizenId, true);
         }
-        setStatus(`City simulation reset to baseline fare (Rs. ${baseFare}).`);
+        setStatus(`City simulation reset to baseline (Bus Fare Rs. ${baseFare}).`);
       } catch (err) {
         setStatus(`Reset failed: ${err.message}`);
       } finally {
@@ -2259,22 +2283,32 @@ function App() {
             </div>
           </div>
 
-          {/* Quick Live Bus-Fare Controls directly on the 3D Map */}
+          {/* Quick Live Policy Controls directly on the 3D Map (supports Bus Fare & ALL custom policies!) */}
           <div className="map-quick-policy-bar">
             <div className="map-quick-fare">
-              <Bus size={17} />
-              <span>Bus Fare:</span>
-              <strong>Rs. {busPolicy.value}</strong>
+              <SlidersHorizontal size={17} />
+              <select
+                className="map-policy-select"
+                value={selectedPolicyId}
+                onChange={(e) => setSelectedPolicyId(Number(e.target.value))}
+              >
+                {policies.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.category})
+                  </option>
+                ))}
+              </select>
+              <strong>
+                {selectedPolicy.unit ? `${selectedPolicy.unit} ` : ""}
+                {selectedValue}
+              </strong>
               <input
                 type="range"
-                min={busPolicy.min}
-                max={busPolicy.max}
-                step={busPolicy.step}
-                value={busPolicy.value}
-                onChange={(e) => {
-                  setSelectedPolicyId(1);
-                  updateSelectedValue(e.target.value, 1);
-                }}
+                min={selectedPolicy.min}
+                max={selectedPolicy.max}
+                step={selectedPolicy.step}
+                value={selectedValue}
+                onChange={(e) => updateSelectedValue(e.target.value, selectedPolicy.id)}
                 className="map-quick-slider"
               />
             </div>
@@ -2283,10 +2317,7 @@ function App() {
               <button
                 type="button"
                 className="apply-btn map-quick-btn"
-                onClick={() => {
-                  setSelectedPolicyId(1);
-                  applyPolicy(1);
-                }}
+                onClick={() => applyPolicy(selectedPolicy.id)}
                 disabled={isApplying}
               >
                 <Play size={14} fill="currentColor" />
@@ -2295,10 +2326,7 @@ function App() {
               <button
                 type="button"
                 className="reset-btn map-quick-btn"
-                onClick={() => {
-                  setSelectedPolicyId(1);
-                  resetPolicy(1);
-                }}
+                onClick={() => resetPolicy(selectedPolicy.id)}
                 disabled={isApplying}
               >
                 <RotateCcw size={14} />
@@ -2310,7 +2338,10 @@ function App() {
           {lastPolicyResponse && (
             <div
               className={`map-policy-banner ${
-                lastPolicyResponse.status === "rejected" ? "banner-rejected" : "banner-applied"
+                lastPolicyResponse.status === "rejected" ||
+                lastPolicyResponse.fairness?.sentiment === "negative"
+                  ? "banner-rejected"
+                  : "banner-applied"
               }`}
             >
               {lastPolicyResponse.status === "rejected" ? (
@@ -2321,8 +2352,8 @@ function App() {
               <span>
                 <strong>
                   {lastPolicyResponse.status === "rejected"
-                    ? `CSP Gate Blocked Rs. ${lastPolicyResponse.old_fare} → Rs. ${lastPolicyResponse.new_fare}:`
-                    : `Policy Applied (Rs. ${lastPolicyResponse.old_fare} → Rs. ${lastPolicyResponse.new_fare}):`}
+                    ? `CSP Gate Blocked ${lastPolicyResponse.policy} (${lastPolicyResponse.old_fare} → ${lastPolicyResponse.new_fare}):`
+                    : `Policy Applied — ${lastPolicyResponse.policy} (${lastPolicyResponse.old_fare} → ${lastPolicyResponse.new_fare}):`}
                 </strong>{" "}
                 {lastPolicyResponse.message} —{" "}
                 <em>
@@ -2743,10 +2774,13 @@ function App() {
                   <span>{status}</span>
                 </div>
 
-                {lastPolicyResponse && selectedPolicy.id === 1 && (
+                {lastPolicyResponse && (
                   <div
                     className={`csp-feedback-box ${
-                      lastPolicyResponse.status === "rejected" ? "csp-rejected" : "csp-applied"
+                      lastPolicyResponse.status === "rejected" ||
+                      lastPolicyResponse.fairness?.sentiment === "negative"
+                        ? "csp-rejected"
+                        : "csp-applied"
                     }`}
                   >
                     <div className="csp-feedback-header">
