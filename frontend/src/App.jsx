@@ -2133,12 +2133,12 @@ function App() {
   const PolicyIcon =
     categoryIcons[selectedPolicy?.category] || SlidersHorizontal;
 
-  /* RICH CHART DATASETS (DONUT, SCATTER PLOT, INCOME EQUITY, EXPERIMENTS) */
+  /* RICH CHART DATASETS (EARTHY MINIMAL PALETTE: #2E3A2F, #6B7F5B, #D9C9B2, #C96F4F) */
   const DONUT_COLORS = {
-    Bus: "#4f46e5",
-    Walking: "#10b981",
-    Rickshaw: "#f59e0b",
-    "RideShare / Other": "#8b5cf6"
+    Bus: "#2E3A2F",
+    Walking: "#6B7F5B",
+    Rickshaw: "#C96F4F",
+    "RideShare / Other": "#B8A286"
   };
 
   const donutData = useMemo(() => {
@@ -2445,19 +2445,19 @@ function App() {
                   <h4>Transport Mode Share ({totalPop} Citizens)</h4>
                   <div className="calc-rows">
                     <div className="calc-row">
-                      <span><i className="legend-dot" style={{ background: "#3b82f6" }}></i>Bus Users</span>
+                      <span><i className="legend-dot" style={{ background: "#2E3A2F" }}></i>Bus Users</span>
                       <strong>{simResults?.bus_users ?? "—"} ({pctOf(simResults?.bus_users)}%)</strong>
                     </div>
                     <div className="calc-row">
-                      <span><i className="legend-dot" style={{ background: "#22c55e" }}></i>Walking Users</span>
+                      <span><i className="legend-dot" style={{ background: "#6B7F5B" }}></i>Walking Users</span>
                       <strong>{simResults?.walking_users ?? "—"} ({pctOf(simResults?.walking_users)}%)</strong>
                     </div>
                     <div className="calc-row">
-                      <span><i className="legend-dot" style={{ background: "#f59e0b" }}></i>Rickshaw Users</span>
+                      <span><i className="legend-dot" style={{ background: "#C96F4F" }}></i>Rickshaw Users</span>
                       <strong>{simResults?.rickshaw_users ?? "—"} ({pctOf(simResults?.rickshaw_users)}%)</strong>
                     </div>
                     <div className="calc-row">
-                      <span><i className="legend-dot" style={{ background: "#a855f7" }}></i>RideShare / Other</span>
+                      <span><i className="legend-dot" style={{ background: "#B8A286" }}></i>RideShare / Other</span>
                       <strong>{simResults?.other_users ?? "—"} ({pctOf(simResults?.other_users)}%)</strong>
                     </div>
                   </div>
@@ -2575,8 +2575,8 @@ function App() {
                         <YAxis tick={{ fontSize: 12, fill: "#475569" }} unit=" Rs" />
                         <Tooltip formatter={(val) => `Rs. ${val}`} />
                         <Legend />
-                        <Bar dataKey="avgBudget" name="Avg Daily Budget" fill="#10b981" radius={[6, 6, 0, 0]} />
-                        <Bar dataKey="avgDailyCost" name="Avg Daily Cost" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="avgBudget" name="Avg Daily Budget" fill="#6B7F5B" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="avgDailyCost" name="Avg Daily Cost" fill="#2E3A2F" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -3490,7 +3490,7 @@ function App() {
                       <Bar
                         dataKey="before"
                         name={`Baseline (Rs. ${baselineBusFare})`}
-                        fill="#6366f1"
+                        fill="#6B7F5B"
                         radius={[6, 6, 0, 0]}
                       />
                       <Bar
@@ -3500,7 +3500,7 @@ function App() {
                             ? `Proposed Rs. ${lastPolicyResponse.new_fare} (CSP Blocked)`
                             : `Current (${lastPolicyResponse?.policy || `Rs. ${appliedBusFare}`})`
                         }
-                        fill="#f97316"
+                        fill="#C96F4F"
                         radius={[6, 6, 0, 0]}
                       />
                     </BarChart>
@@ -3590,10 +3590,10 @@ function App() {
                         }}
                       />
                       <Legend />
-                      <Scatter name="Bus" data={scatterByMode.Bus} fill="#4f46e5" fillOpacity={0.78} />
-                      <Scatter name="Walking" data={scatterByMode.Walking} fill="#10b981" fillOpacity={0.82} />
-                      <Scatter name="Rickshaw" data={scatterByMode.Rickshaw} fill="#f59e0b" fillOpacity={0.82} />
-                      <Scatter name="RideShare" data={scatterByMode.RideShare} fill="#8b5cf6" fillOpacity={0.78} />
+                      <Scatter name="Bus" data={scatterByMode.Bus} fill="#2E3A2F" fillOpacity={0.82} />
+                      <Scatter name="Walking" data={scatterByMode.Walking} fill="#6B7F5B" fillOpacity={0.86} />
+                      <Scatter name="Rickshaw" data={scatterByMode.Rickshaw} fill="#C96F4F" fillOpacity={0.86} />
+                      <Scatter name="RideShare" data={scatterByMode.RideShare} fill="#B8A286" fillOpacity={0.86} />
                     </ScatterChart>
                   </ResponsiveContainer>
                 </div>
@@ -3691,8 +3691,8 @@ function App() {
                     <YAxis tick={{ fontSize: 12, fill: "#475569" }} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="utility" name="Utility Score (0–100)" fill="#4f46e5" radius={[8, 8, 0, 0]} />
-                    <Bar dataKey="violations" name="CSP Violations" fill="#ef4444" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="utility" name="Utility Score (0–100)" fill="#2E3A2F" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="violations" name="CSP Violations" fill="#C96F4F" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
