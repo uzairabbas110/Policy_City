@@ -46,7 +46,7 @@ MODE_ALIASES: dict[str, tuple[str, ...]] = {
     BUS: ("bus",),
     WALKING: ("walk", "walking", "on foot", "on_foot", "onfoot"),
     RICKSHAW: ("rickshaw", "auto rickshaw", "auto-rickshaw", "auto_rickshaw", "autorickshaw"),
-    RIDESHARE: ("rideshare", "ride share", "ride-share", "ride_share"),
+    RIDESHARE: ("rideshare", "ride share", "ride-share", "ride_share", "carpool"),
     CAR: ("car",),
 }
 _LOOKUP = {alias: label for label, aliases in MODE_ALIASES.items() for alias in aliases}
