@@ -56,9 +56,9 @@ from backend.transport import (
 
 logger = logging.getLogger(__name__)
 
-ML_MODULE = "backend.ml.ml_models"
-AGENTS_MODULE = "backend.agents.agents"
-IMPROVEMENT_MODULE = "backend.improvement.reflector"
+AGENTS_MODULE = "agents.agents"
+IMPROVEMENT_MODULE = "improvement.reflector"
+ML_MODULE = "ml.ml_models"
 
 # function name -> parameter names the API calls it with (keywords)
 ML_CONTRACT = {
