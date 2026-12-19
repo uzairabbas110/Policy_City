@@ -1308,6 +1308,9 @@ function App() {
   const [chatHistoryByCitizen, setChatHistoryByCitizen] = useState({});
   const [isChatLoading, setIsChatLoading] = useState(false);
 
+  // Active sidebar tab ("dashboard" | "city" | "policy" | "citizens" | "impact" | "experiments")
+  const [activeTab, setActiveTab] = useState("dashboard");
+
   // On-map 3D citizen reaction bubbles state
   const [mapReactions, setMapReactions] = useState({});
   const [showMapReactions, setShowMapReactions] = useState(true);
@@ -1506,13 +1509,13 @@ function App() {
 
   /* UPDATE POLICY VALUE */
 
-  const updateSelectedValue = (value) => {
+  const updateSelectedValue = (value, targetPolicyId = selectedPolicyId) => {
     const numberValue = Number(value);
     if (!Number.isFinite(numberValue)) return;
 
     setPolicies((previous) =>
       previous.map((policy) =>
-        policy.id === selectedPolicyId
+        policy.id === targetPolicyId
           ? { ...policy, value: numberValue }
           : policy
       )
@@ -1521,20 +1524,22 @@ function App() {
 
   /* APPLY POLICY (LIVE FASTAPI ML + CSP GATE) */
 
-  const applyPolicy = async () => {
-    if (!selectedPolicy || isApplying) return;
+  const applyPolicy = async (overridePolicyId = null) => {
+    const targetId = overridePolicyId ?? selectedPolicyId;
+    const targetPolicy = policies.find((p) => p.id === targetId) || selectedPolicy;
+    if (!targetPolicy || isApplying) return;
 
-    const value = Number(selectedPolicy.value);
-    if (!Number.isFinite(value) || value < selectedPolicy.min) {
+    const value = Number(targetPolicy.value);
+    if (!Number.isFinite(value) || value < targetPolicy.min) {
       setStatus("Please enter a valid policy value.");
       return;
     }
-    if (value > selectedPolicy.max) {
-      setStatus(`Value cannot be greater than ${selectedPolicy.max}.`);
+    if (value > targetPolicy.max) {
+      setStatus(`Value cannot be greater than ${targetPolicy.max}.`);
       return;
     }
 
-    if (selectedPolicy.id === 1 && backendOnline) {
+    if (targetPolicy.id === 1 && backendOnline) {
       const oldFare = Number(simResults?.current_fare ?? appliedValues[1] ?? 50);
       setIsApplying(true);
       setStatus(
@@ -1592,10 +1597,12 @@ function App() {
 
   /* RESET POLICY */
 
-  const resetPolicy = async () => {
-    if (!selectedPolicy || isApplying) return;
+  const resetPolicy = async (overridePolicyId = null) => {
+    const targetId = overridePolicyId ?? selectedPolicyId;
+    const targetPolicy = policies.find((p) => p.id === targetId) || selectedPolicy;
+    if (!targetPolicy || isApplying) return;
 
-    if (selectedPolicy.id === 1 && backendOnline) {
+    if (targetPolicy.id === 1 && backendOnline) {
       setIsApplying(true);
       setStatus("Resetting city simulation to baseline fare...");
       try {
@@ -1902,6 +1909,20 @@ function App() {
   const PolicyIcon =
     categoryIcons[selectedPolicy?.category] || SlidersHorizontal;
 
+  const busPolicy = policies.find((p) => p.id === 1) || initialPolicies[0];
+  const totalPop = simResults?.total_citizens ?? health?.total_citizens ?? citizens.length;
+  const pctOf = (n) => (totalPop > 0 ? ((Number(n || 0) / totalPop) * 100).toFixed(1) : "0.0");
+
+  const tabTitles = {
+    dashboard: { eyebrow: "URBAN MANAGEMENT SYSTEM", title: "City Dashboard" },
+    city: { eyebrow: "INTERACTIVE 3D SIMULATION", title: "3D City Map" },
+    policy: { eyebrow: "POLICY MANAGEMENT", title: "Policy Control" },
+    citizens: { eyebrow: "POPULATION & AI AGENTS", title: "Citizen Profiles" },
+    impact: { eyebrow: "ANALYTICS & METRICS", title: "Policy Impact Analysis" },
+    experiments: { eyebrow: "SELF-IMPROVEMENT & CSP", title: "Experiments" }
+  };
+  const currentHeader = tabTitles[activeTab] || tabTitles.dashboard;
+
   return (
     <div className="app-container">
 
@@ -1922,35 +1943,59 @@ function App() {
         <div className="sidebar-label">MAIN MENU</div>
 
         <nav>
-          <a href="#dashboard" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "dashboard" ? "active" : ""}`}
+            onClick={() => setActiveTab("dashboard")}
+          >
             <LayoutDashboard size={19} />
             Dashboard
-          </a>
+          </button>
 
-          <a href="#city-section" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "city" ? "active" : ""}`}
+            onClick={() => setActiveTab("city")}
+          >
             <Building2 size={19} />
-            3D City
-          </a>
+            3D Map
+          </button>
 
-          <a href="#policy-section" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "policy" ? "active" : ""}`}
+            onClick={() => setActiveTab("policy")}
+          >
             <SlidersHorizontal size={19} />
             Policy Control
-          </a>
+          </button>
 
-          <a href="#citizens-section" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "citizens" ? "active" : ""}`}
+            onClick={() => setActiveTab("citizens")}
+          >
             <Users size={19} />
             Citizens
-          </a>
+          </button>
 
-          <a href="#impact-section" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "impact" ? "active" : ""}`}
+            onClick={() => setActiveTab("impact")}
+          >
             <ChartNoAxesCombined size={19} />
             Impact Analysis
-          </a>
+          </button>
 
-          <a href="#experiments-section" className="nav-item">
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "experiments" ? "active" : ""}`}
+            onClick={() => setActiveTab("experiments")}
+          >
             <FlaskConical size={19} />
             Experiments
-          </a>
+          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -1979,9 +2024,9 @@ function App() {
         <header className="topbar">
           <div>
             <p className="topbar-subtitle">
-              URBAN MANAGEMENT SYSTEM
+              {currentHeader.eyebrow}
             </p>
-            <h1>City Dashboard</h1>
+            <h1>{currentHeader.title}</h1>
           </div>
 
           <div className="topbar-right">
@@ -1996,54 +2041,181 @@ function App() {
           </div>
         </header>
 
-        {/* STATISTICS */}
+        {/* ================= DASHBOARD TAB (CALCULATIONS & OVERVIEW ONLY) ================= */}
+        {activeTab === "dashboard" && (
+          <>
+            <section className="stats-grid">
 
-        <section className="stats-grid">
+              <div className="stat-card purple-stat">
+                <div className="stat-top">
+                  <span>Total Citizens</span>
+                  <Users size={22} />
+                </div>
+                <h2>{totalPop}</h2>
+                <p>{backendOnline ? "Synthetic citizens loaded" : "Demo profiles"}</p>
+              </div>
 
-          <div className="stat-card purple-stat">
-            <div className="stat-top">
-              <span>Total Citizens</span>
-              <Users size={22} />
-            </div>
-            <h2>{health?.total_citizens ?? citizens.length}</h2>
-            <p>{backendOnline ? "Synthetic citizens loaded" : "Demo profiles"}</p>
-          </div>
+              <div className="stat-card blue-stat">
+                <div className="stat-top">
+                  <span>Current Bus Fare</span>
+                  <Bus size={22} />
+                </div>
+                <h2>Rs. {appliedBusFare}</h2>
+                <p>Daily return: Rs. {appliedBusFare * 2} · Monthly (22d): Rs. {(appliedBusFare * 44).toLocaleString()}</p>
+              </div>
 
-          <div className="stat-card blue-stat">
-            <div className="stat-top">
-              <span>Current Bus Fare</span>
-              <Bus size={22} />
-            </div>
-            <h2>Rs. {appliedBusFare}</h2>
-            <p>One-way (Rs. {appliedBusFare * 2}/day) · {buildingCount} 3D buildings</p>
-          </div>
+              <div className="stat-card orange-stat">
+                <div className="stat-top">
+                  <span>Avg Daily Commute Cost</span>
+                  <Wallet size={22} />
+                </div>
+                <h2>
+                  {simResults?.avg_daily_cost_current != null
+                    ? `Rs. ${Number(simResults.avg_daily_cost_current).toFixed(2)}`
+                    : "—"}
+                </h2>
+                <p>
+                  Baseline: Rs.{" "}
+                  {simResults?.avg_daily_cost_baseline != null
+                    ? Number(simResults.avg_daily_cost_baseline).toFixed(2)
+                    : "—"}
+                </p>
+              </div>
 
-          <div className="stat-card orange-stat">
-            <div className="stat-top">
-              <span>Active Bus Users</span>
-              <CarFront size={22} />
-            </div>
-            <h2>{simResults?.bus_users ?? vehicleCount}</h2>
-            <p>
-              Walk: {simResults?.walking_users ?? 0} · Rickshaw: {simResults?.rickshaw_users ?? 0}
-            </p>
-          </div>
+              <div className="stat-card green-stat">
+                <div className="stat-top">
+                  <span>Policies Applied</span>
+                  <Activity size={22} />
+                </div>
+                <h2>{simulationCount}</h2>
+                <p>
+                  {health?.modules?.ml_models ? "ML + Agents + CSP Active" : "Policy runs"}
+                </p>
+              </div>
 
-          <div className="stat-card green-stat">
-            <div className="stat-top">
-              <span>Policies Applied</span>
-              <Activity size={22} />
-            </div>
-            <h2>{simulationCount}</h2>
-            <p>
-              {health?.modules?.ml_models ? "ML + Agents + CSP Active" : "Policy runs"}
-            </p>
-          </div>
+            </section>
 
-        </section>
+            {/* ESSENTIAL CALCULATIONS & LIVE SYSTEM SUMMARY */}
+            <section className="content-section">
+              <div className="section-heading">
+                <div>
+                  <span className="section-eyebrow">KEY CALCULATIONS</span>
+                  <h2>Simulation Summary &amp; Metrics</h2>
+                  <p>
+                    Real-time mode shares, cost calculations, and AI module status across all {totalPop} citizens.
+                  </p>
+                </div>
 
-        {/* 3D CITY */}
+                <div className="dashboard-quick-actions">
+                  <button
+                    type="button"
+                    className="apply-btn"
+                    onClick={() => setActiveTab("city")}
+                  >
+                    <Building2 size={16} />
+                    Open 3D Map
+                  </button>
+                  <button
+                    type="button"
+                    className="reset-btn"
+                    onClick={() => setActiveTab("policy")}
+                  >
+                    <SlidersHorizontal size={16} />
+                    Policy Control
+                  </button>
+                </div>
+              </div>
 
+              <div className="dashboard-calc-grid">
+                {/* Transport Distribution Calculation */}
+                <div className="calc-card">
+                  <h4>Transport Mode Share ({totalPop} Citizens)</h4>
+                  <div className="calc-rows">
+                    <div className="calc-row">
+                      <span><i className="legend-dot" style={{ background: "#3b82f6" }}></i>Bus Users</span>
+                      <strong>{simResults?.bus_users ?? "—"} ({pctOf(simResults?.bus_users)}%)</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span><i className="legend-dot" style={{ background: "#22c55e" }}></i>Walking Users</span>
+                      <strong>{simResults?.walking_users ?? "—"} ({pctOf(simResults?.walking_users)}%)</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span><i className="legend-dot" style={{ background: "#f59e0b" }}></i>Rickshaw Users</span>
+                      <strong>{simResults?.rickshaw_users ?? "—"} ({pctOf(simResults?.rickshaw_users)}%)</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span><i className="legend-dot" style={{ background: "#a855f7" }}></i>RideShare / Other</span>
+                      <strong>{simResults?.other_users ?? "—"} ({pctOf(simResults?.other_users)}%)</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fare & Affordability Calculations */}
+                <div className="calc-card">
+                  <h4>Fare &amp; Cost Calculations</h4>
+                  <div className="calc-rows">
+                    <div className="calc-row">
+                      <span>Baseline Bus Fare (One-Way)</span>
+                      <strong>Rs. {baselineBusFare}</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Current Bus Fare (One-Way)</span>
+                      <strong>Rs. {appliedBusFare}</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Daily Bus Return Cost (× 2 trips)</span>
+                      <strong>Rs. {appliedBusFare * 2} / day</strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Est. Monthly Bus Expense (22 days)</span>
+                      <strong>Rs. {(appliedBusFare * 44).toLocaleString()} / mo</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* AI, ML & CSP Verification Status */}
+                <div className="calc-card">
+                  <h4>AI Modules &amp; Benchmark Summary</h4>
+                  <div className="calc-rows">
+                    <div className="calc-row">
+                      <span>ML Models (K-Means + RF)</span>
+                      <strong className={health?.modules?.ml_models ? "text-ok" : "text-warn"}>
+                        {health?.modules?.ml_models ? "Active (ml_models)" : "Fallback"}
+                      </strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Bilingual AI Agents &amp; Reflector</span>
+                      <strong className={health?.modules?.agents ? "text-ok" : "text-warn"}>
+                        {health?.modules?.agents && health?.modules?.improvement ? "Ready (EN + UR)" : "Offline"}
+                      </strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Baseline vs Improved Utility</span>
+                      <strong>
+                        {comparison?.agents?.baseline?.utility_score ?? "—"} →{" "}
+                        {comparison?.agents?.improved?.utility_score ?? "—"}
+                      </strong>
+                    </div>
+                    <div className="calc-row">
+                      <span>Improved CSP Violations</span>
+                      <strong className="text-ok">
+                        {comparison?.agents?.improved?.csp_violations ?? "—"}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="policy-status" style={{ marginTop: 18 }}>
+                <Activity size={17} />
+                <span>{status}</span>
+              </div>
+            </section>
+          </>
+        )}
+
+        {/* ================= 3D MAP TAB (ONLY SHOWN WHEN CLICKED) ================= */}
+        {activeTab === "city" && (
         <section className="city-section" id="city-section">
 
           <div className="section-heading">
@@ -2052,10 +2224,10 @@ function App() {
                 LIVE CITY ENVIRONMENT
               </span>
 
-              <h2>Explore Your Smart City</h2>
+              <h2>Interactive 3D Policy Map</h2>
 
               <p>
-                Watch animated citizens, buses, auto-rickshaws, bus stops, school, and shops react live on the map when you apply a policy. Click any 3D person to inspect &amp; chat.
+                Watch animated citizens, buses, auto-rickshaws, bus stops, school, and shops react live on the map when you apply a policy. Click any 3D person to inspect their reaction.
               </p>
             </div>
 
@@ -2073,6 +2245,54 @@ function App() {
                 <span></span>
                 3D ENVIRONMENT
               </div>
+            </div>
+          </div>
+
+          {/* Quick Live Bus-Fare Controls directly on the 3D Map */}
+          <div className="map-quick-policy-bar">
+            <div className="map-quick-fare">
+              <Bus size={17} />
+              <span>Bus Fare:</span>
+              <strong>Rs. {busPolicy.value}</strong>
+              <input
+                type="range"
+                min={busPolicy.min}
+                max={busPolicy.max}
+                step={busPolicy.step}
+                value={busPolicy.value}
+                onChange={(e) => {
+                  setSelectedPolicyId(1);
+                  updateSelectedValue(e.target.value, 1);
+                }}
+                className="map-quick-slider"
+              />
+            </div>
+
+            <div className="map-quick-buttons">
+              <button
+                type="button"
+                className="apply-btn map-quick-btn"
+                onClick={() => {
+                  setSelectedPolicyId(1);
+                  applyPolicy(1);
+                }}
+                disabled={isApplying}
+              >
+                <Play size={14} fill="currentColor" />
+                {isApplying ? "Applying..." : "Apply on Map"}
+              </button>
+              <button
+                type="button"
+                className="reset-btn map-quick-btn"
+                onClick={() => {
+                  setSelectedPolicyId(1);
+                  resetPolicy(1);
+                }}
+                disabled={isApplying}
+              >
+                <RotateCcw size={14} />
+                Reset
+              </button>
             </div>
           </div>
 
@@ -2163,10 +2383,32 @@ function App() {
             Right-click to pan · <strong>Click any walking/waiting 3D citizen</strong> to inspect their profile &amp; reaction
           </p>
 
+          {selectedCitizen && (
+            <div className="map-selected-strip">
+              <div>
+                <strong>
+                  Selected on Map: {selectedCitizen.name} ({selectedCitizen.occupation})
+                </strong>
+                <span>
+                  Mode: {selectedCitizen.transport} · Daily Budget: Rs. {selectedCitizen.daily_budget}
+                  {selectedCitizen.cluster != null ? ` · Cluster #${selectedCitizen.cluster}` : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="reset-btn map-quick-btn"
+                onClick={() => setActiveTab("citizens")}
+              >
+                Open Full Profile &amp; Chat →
+              </button>
+            </div>
+          )}
+
         </section>
+        )}
 
-        {/* POLICY CONTROL */}
-
+        {/* ================= POLICY CONTROL TAB ================= */}
+        {activeTab === "policy" && (
         <section className="content-section" id="policy-section">
 
           <div className="section-heading policy-section-heading">
@@ -2560,9 +2802,10 @@ function App() {
           )}
 
         </section>
+        )}
 
-        {/* CITIZEN PROFILES */}
-
+        {/* ================= CITIZEN PROFILES TAB ================= */}
+        {activeTab === "citizens" && (
         <section className="content-section" id="citizens-section">
 
           <div className="section-heading">
@@ -2792,9 +3035,10 @@ function App() {
             )}
           </div>
         </section>
+        )}
 
-        {/* IMPACT ANALYSIS */}
-
+        {/* ================= IMPACT ANALYSIS TAB ================= */}
+        {activeTab === "impact" && (
         <section className="content-section" id="impact-section">
 
           <div className="section-heading">
@@ -2895,9 +3139,10 @@ function App() {
 
           </div>
         </section>
+        )}
 
-        {/* EXPERIMENT COMPARISON & SELF-IMPROVEMENT */}
-
+        {/* ================= EXPERIMENTS TAB ================= */}
+        {activeTab === "experiments" && (
         <section className="content-section" id="experiments-section">
 
           <div className="section-heading policy-section-heading">
@@ -2999,6 +3244,7 @@ function App() {
           )}
 
         </section>
+        )}
 
         {/* FOOTER */}
 
