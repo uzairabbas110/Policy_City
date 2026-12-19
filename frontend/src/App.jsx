@@ -505,10 +505,356 @@ function CityBench({ position }) {
 }
 
 /* =====================================================
-   COMPLETE CITY SCENE
+   3D LANDMARKS: BUS STOPS, SCHOOL, SHOPS & RICKSHAWS
 ===================================================== */
 
-function CityScene() {
+const MODE_COLORS = {
+  Bus: "#3b82f6",
+  Walking: "#22c55e",
+  Rickshaw: "#f59e0b",
+  RideShare: "#a855f7",
+  Carpool: "#a855f7",
+  Car: "#64748b"
+};
+
+function BusStop3D({ position, rotationY = 0, label = "BUS STOP", stress = false }) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Concrete pad */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <boxGeometry args={[6.5, 0.16, 2.4]} />
+        <meshStandardMaterial color="#cfd4d9" />
+      </mesh>
+      {/* Back glass wall */}
+      <mesh position={[0, 1.5, -0.95]}>
+        <boxGeometry args={[5.4, 2.6, 0.12]} />
+        <meshStandardMaterial color="#93c5fd" transparent opacity={0.45} metalness={0.3} roughness={0.15} />
+      </mesh>
+      {/* Support pillars */}
+      {[-2.6, 2.6].map((x) => (
+        <mesh key={x} position={[x, 1.45, -0.9]} castShadow>
+          <cylinderGeometry args={[0.1, 0.1, 2.8, 10]} />
+          <meshStandardMaterial color="#1e3a5f" metalness={0.6} />
+        </mesh>
+      ))}
+      {/* Shelter roof */}
+      <mesh position={[0, 2.9, -0.1]} castShadow>
+        <boxGeometry args={[6.2, 0.18, 2.3]} />
+        <meshStandardMaterial color={stress ? "#dc2626" : "#2563eb"} roughness={0.35} />
+      </mesh>
+      {/* Waiting bench */}
+      <mesh position={[0, 0.58, -0.45]}>
+        <boxGeometry args={[3.6, 0.14, 0.55]} />
+        <meshStandardMaterial color="#7c5338" />
+      </mesh>
+      {/* Bus stop pole & sign */}
+      <mesh position={[3.3, 1.9, 0.7]}>
+        <cylinderGeometry args={[0.07, 0.07, 3.8, 8]} />
+        <meshStandardMaterial color="#334155" />
+      </mesh>
+      <mesh position={[3.3, 3.55, 0.7]}>
+        <boxGeometry args={[1.1, 0.75, 0.14]} />
+        <meshStandardMaterial
+          color={stress ? "#ef4444" : "#2563eb"}
+          emissive={stress ? "#ef4444" : "#1d4ed8"}
+          emissiveIntensity={0.35}
+        />
+      </mesh>
+      <Html position={[0, 3.8, 0]} center distanceFactor={55}>
+        <div className={`map-landmark-tag ${stress ? "landmark-alert" : ""}`}>
+          {label}
+        </div>
+      </Html>
+    </group>
+  );
+}
+
+function SchoolLandmark({ position }) {
+  return (
+    <group position={position}>
+      {/* Main school building */}
+      <mesh position={[0, 4.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[12, 8.4, 9]} />
+        <meshStandardMaterial color="#d48c6a" roughness={0.65} />
+      </mesh>
+      {/* Roof trim */}
+      <mesh position={[0, 8.65, 0]}>
+        <boxGeometry args={[12.5, 0.55, 9.5]} />
+        <meshStandardMaterial color="#7f3d28" />
+      </mesh>
+      {/* Entrance portico */}
+      <mesh position={[0, 2.1, 4.8]} castShadow>
+        <boxGeometry args={[3.4, 4.2, 1.2]} />
+        <meshStandardMaterial color="#f1e4d6" />
+      </mesh>
+      {/* Windows */}
+      {[-4, -1.5, 1.5, 4].map((x) => (
+        <mesh key={x} position={[x, 5.5, 4.54]}>
+          <planeGeometry args={[1.5, 1.7]} />
+          <meshStandardMaterial color="#1e3a5f" metalness={0.5} roughness={0.2} />
+        </mesh>
+      ))}
+      <Html position={[0, 10.2, 0]} center distanceFactor={60}>
+        <div className="map-landmark-tag landmark-school">SCHOOL</div>
+      </Html>
+    </group>
+  );
+}
+
+function MarketShopLandmark({ position }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 3.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[11, 6.4, 8]} />
+        <meshStandardMaterial color="#e2d4bc" roughness={0.7} />
+      </mesh>
+      {/* Colorful shop awnings */}
+      {[-3.4, 0, 3.4].map((x, idx) => (
+        <mesh key={x} position={[x, 2.8, 4.4]} rotation={[0.35, 0, 0]} castShadow>
+          <boxGeometry args={[3.0, 0.18, 1.4]} />
+          <meshStandardMaterial color={idx % 2 === 0 ? "#0f766e" : "#d97706"} />
+        </mesh>
+      ))}
+      <Html position={[0, 7.9, 0]} center distanceFactor={60}>
+        <div className="map-landmark-tag landmark-shops">SHOPS &amp; MARKET</div>
+      </Html>
+    </group>
+  );
+}
+
+function RickshawVehicle({ startX, lane, speed }) {
+  const ref = useRef();
+
+  useFrame((_, delta) => {
+    if (!ref.current) return;
+    ref.current.position.x += speed * delta;
+    if (ref.current.position.x > 65) ref.current.position.x = -65;
+    if (ref.current.position.x < -65) ref.current.position.x = 65;
+    ref.current.rotation.y = speed >= 0 ? 0 : Math.PI;
+  });
+
+  return (
+    <group ref={ref} position={[startX, 0.1, lane]}>
+      {/* Green lower chassis */}
+      <mesh position={[0, 0.55, 0]} castShadow>
+        <boxGeometry args={[2.1, 0.72, 1.15]} />
+        <meshStandardMaterial color="#15803d" roughness={0.45} metalness={0.2} />
+      </mesh>
+      {/* Yellow canopy roof */}
+      <mesh position={[-0.1, 1.28, 0]} castShadow>
+        <boxGeometry args={[1.65, 0.76, 1.1]} />
+        <meshStandardMaterial color="#facc15" roughness={0.5} />
+      </mesh>
+      {/* Front windshield */}
+      <mesh position={[0.78, 1.15, 0]} rotation={[0, 0, -0.22]}>
+        <boxGeometry args={[0.1, 0.62, 0.96]} />
+        <meshStandardMaterial color="#bae6fd" transparent opacity={0.75} />
+      </mesh>
+      {/* Headlight */}
+      <mesh position={[1.08, 0.62, 0]}>
+        <sphereGeometry args={[0.12, 10, 10]} />
+        <meshStandardMaterial color="#fef08a" emissive="#fde047" emissiveIntensity={1.1} />
+      </mesh>
+      {/* 3 wheels */}
+      {[
+        [0.82, 0.22, 0],
+        [-0.72, 0.22, 0.56],
+        [-0.72, 0.22, -0.56]
+      ].map((pos, i) => (
+        <mesh key={i} position={pos} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.16, 12]} />
+          <meshStandardMaterial color="#1f2937" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* =====================================================
+   ANIMATED 3D WALKING CITIZENS WITH ON-MAP REACTIONS
+===================================================== */
+
+function CitizenAvatar3D({
+  actor,
+  isSelected,
+  isAffected,
+  showReaction,
+  reactionData,
+  onSelect
+}) {
+  const groupRef = useRef();
+  const leftLegRef = useRef();
+  const rightLegRef = useRef();
+  const leftArmRef = useRef();
+  const rightArmRef = useRef();
+  const ringRef = useRef();
+
+  const isWalking = actor.mode === "Walking";
+  const bodyColor = MODE_COLORS[actor.mode] || "#3b82f6";
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime + actor.phase;
+    if (!groupRef.current) return;
+
+    if (isWalking) {
+      // Stride along sidewalk path
+      if (actor.axis === "x") {
+        groupRef.current.position.x += actor.speed * delta;
+        if (groupRef.current.position.x > actor.maxBound) {
+          groupRef.current.position.x = actor.minBound;
+        }
+        if (groupRef.current.position.x < actor.minBound) {
+          groupRef.current.position.x = actor.maxBound;
+        }
+        groupRef.current.rotation.y = actor.speed >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        groupRef.current.position.z += actor.speed * delta;
+        if (groupRef.current.position.z > actor.maxBound) {
+          groupRef.current.position.z = actor.minBound;
+        }
+        if (groupRef.current.position.z < actor.minBound) {
+          groupRef.current.position.z = actor.maxBound;
+        }
+        groupRef.current.rotation.y = actor.speed >= 0 ? 0 : Math.PI;
+      }
+
+      const swing = Math.sin(t * 7.5) * 0.65;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
+      if (leftArmRef.current) leftArmRef.current.rotation.x = -swing * 0.75;
+      if (rightArmRef.current) rightArmRef.current.rotation.x = swing * 0.75;
+      groupRef.current.position.y = Math.abs(Math.sin(t * 7.5)) * 0.08;
+    } else {
+      // Waiting / reacting near Bus Stop, Rickshaw stand, or Parking zone
+      const wave = isAffected ? Math.sin(t * 5.2) * 0.55 : Math.sin(t * 2.1) * 0.08;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = 0;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = 0;
+      if (leftArmRef.current) leftArmRef.current.rotation.x = isAffected ? -1.1 + wave : wave;
+      if (rightArmRef.current) rightArmRef.current.rotation.x = isAffected ? -1.1 - wave : -wave;
+      groupRef.current.position.y = isAffected ? Math.abs(Math.sin(t * 4.5)) * 0.16 : 0;
+    }
+
+    if (ringRef.current) {
+      const pulse = 1 + Math.sin(t * 4.0) * 0.16;
+      ringRef.current.scale.set(pulse, pulse, 1);
+    }
+  });
+
+  const sentiment = reactionData?.sentiment || (isAffected ? "negative" : "neutral");
+
+  return (
+    <group
+      ref={groupRef}
+      position={[actor.x, 0, actor.z]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(actor.citizen);
+      }}
+    >
+      {/* Ground selection / policy-impact pulse ring */}
+      {(isSelected || isAffected) && (
+        <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.09, 0]}>
+          <ringGeometry args={[0.68, 0.96, 24]} />
+          <meshBasicMaterial
+            color={isSelected ? "#facc15" : sentiment === "negative" ? "#ef4444" : "#22c55e"}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
+      {/* Left leg */}
+      <group ref={leftLegRef} position={[-0.16, 0.75, 0]}>
+        <mesh position={[0, -0.35, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.72, 0.22]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+      </group>
+
+      {/* Right leg */}
+      <group ref={rightLegRef} position={[0.16, 0.75, 0]}>
+        <mesh position={[0, -0.35, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.72, 0.22]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+      </group>
+
+      {/* Torso (color-coded by transport mode) */}
+      <mesh position={[0, 1.25, 0]} castShadow>
+        <boxGeometry args={[0.56, 0.82, 0.34]} />
+        <meshStandardMaterial
+          color={bodyColor}
+          emissive={isSelected ? bodyColor : "#000000"}
+          emissiveIntensity={isSelected ? 0.35 : 0}
+        />
+      </mesh>
+
+      {/* Left arm */}
+      <group ref={leftArmRef} position={[-0.38, 1.56, 0]}>
+        <mesh position={[0, -0.32, 0]} castShadow>
+          <boxGeometry args={[0.16, 0.66, 0.18]} />
+          <meshStandardMaterial color={bodyColor} />
+        </mesh>
+      </group>
+
+      {/* Right arm */}
+      <group ref={rightArmRef} position={[0.38, 1.56, 0]}>
+        <mesh position={[0, -0.32, 0]} castShadow>
+          <boxGeometry args={[0.16, 0.66, 0.18]} />
+          <meshStandardMaterial color={bodyColor} />
+        </mesh>
+      </group>
+
+      {/* Head */}
+      <mesh position={[0, 1.92, 0]} castShadow>
+        <sphereGeometry args={[0.26, 14, 14]} />
+        <meshStandardMaterial color="#f1c29b" />
+      </mesh>
+
+      {/* Floating On-Map Reaction Speech Bubble */}
+      {showReaction && reactionData && (
+        <Html position={[0, 3.1, 0]} center distanceFactor={44} zIndexRange={[20, 0]}>
+          <div
+            className={`map-reaction-bubble bubble-${sentiment} ${isSelected ? "bubble-selected" : ""}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(actor.citizen);
+            }}
+          >
+            <div className="bubble-header">
+              <strong>{actor.citizen.name}</strong>
+              <span className="bubble-mode" style={{ background: bodyColor }}>
+                {actor.fromMode && actor.fromMode !== actor.mode
+                  ? `${actor.fromMode} → ${actor.mode}`
+                  : actor.mode}
+              </span>
+            </div>
+            <div className="bubble-occ">{actor.citizen.occupation}</div>
+            <p className="bubble-en">{reactionData.en}</p>
+            {reactionData.ur && (
+              <p className="bubble-ur" dir="rtl">
+                {reactionData.ur}
+              </p>
+            )}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+/* =====================================================
+   COMPLETE CITY SCENE (POLICY-REACTIVE)
+===================================================== */
+
+function CityScene({
+  citizens = [],
+  simResults = null,
+  lastPolicyResponse = null,
+  selectedCitizenId = null,
+  mapReactions = {},
+  showMapReactions = true,
+  onSelectCitizen = () => {}
+}) {
   const streetlights = [
     [-55, 0, -10], [-35, 0, -10], [-15, 0, -10],
     [15, 0, -10], [35, 0, -10], [55, 0, -10],
@@ -524,6 +870,191 @@ function CityScene() {
     [-12, 0, 16], [12, 0, 16], [27, 0, 16],
     [42, 0, 16], [55, 0, 16]
   ];
+
+  // Dynamically scale moving buses, rickshaws, and cars from live simulation counts
+  const liveDist = useMemo(() => {
+    if (lastPolicyResponse?.status === "rejected" && lastPolicyResponse?.proposed_transport) {
+      return lastPolicyResponse.proposed_transport;
+    }
+    return (
+      simResults?.transport_current || {
+        Bus: 108,
+        Walking: 39,
+        Rickshaw: 29,
+        Other: 24
+      }
+    );
+  }, [simResults, lastPolicyResponse]);
+
+  const dynamicVehicles = useMemo(() => {
+    const busCount = Math.max(1, Math.min(3, Math.round((liveDist.Bus || 80) / 45)));
+    const carCount = Math.max(2, Math.min(4, Math.round((liveDist.Other || 24) / 10) + 1));
+    const list = [];
+    for (let i = 0; i < busCount; i++) {
+      list.push({
+        key: `bus-${i}`,
+        type: "bus",
+        startX: -55 + i * 42,
+        lane: i % 2 === 0 ? 5.3 : -5.3,
+        speed: i % 2 === 0 ? 3.2 : -3.0,
+        height: 2.4
+      });
+    }
+    for (let i = 0; i < carCount; i++) {
+      list.push({
+        key: `car-${i}`,
+        type: "car",
+        startX: -48 + i * 28,
+        lane: i % 2 === 0 ? -2.4 : 2.4,
+        speed: i % 2 === 0 ? 4.6 : -4.2,
+        height: 1.35
+      });
+    }
+    return list;
+  }, [liveDist]);
+
+  const dynamicRickshaws = useMemo(() => {
+    const count = Math.max(2, Math.min(5, Math.round((liveDist.Rickshaw || 29) / 12)));
+    return Array.from({ length: count }).map((_, i) => ({
+      key: `rickshaw-${i}`,
+      startX: -40 + i * 24,
+      lane: i % 2 === 0 ? 3.9 : -3.9,
+      speed: i % 2 === 0 ? 3.6 : -3.4
+    }));
+  }, [liveDist]);
+
+  // Build 24 animated 3D citizen avatars reflecting real dataset & policy changes
+  const changeById = useMemo(() => {
+    const map = {};
+    for (const ch of lastPolicyResponse?.citizen_changes || []) {
+      map[ch.citizen_id] = ch;
+    }
+    return map;
+  }, [lastPolicyResponse]);
+
+  const policyStressed =
+    lastPolicyResponse?.status === "rejected" ||
+    (lastPolicyResponse?.new_fare ?? 50) > (lastPolicyResponse?.old_fare ?? 50);
+
+  const citizenActors = useMemo(() => {
+    if (!citizens.length) return [];
+
+    // Prioritize selected citizen, citizens with live map reactions, switched citizens, and diverse modes
+    const picked = [];
+    const seen = new Set();
+    const add = (c) => {
+      if (!c || seen.has(c.citizen_id) || picked.length >= 24) return;
+      seen.add(c.citizen_id);
+      picked.push(c);
+    };
+
+    const sel = citizens.find((c) => c.citizen_id === selectedCitizenId);
+    add(sel);
+    Object.keys(mapReactions).forEach((idStr) => {
+      const c = citizens.find((x) => x.citizen_id === Number(idStr));
+      add(c);
+    });
+    Object.keys(changeById).forEach((idStr) => {
+      const c = citizens.find((x) => x.citizen_id === Number(idStr));
+      add(c);
+    });
+
+    // Balance visible walkers, bus users, rickshaw users, and rideshare users on the map
+    const desiredWalkers = Math.max(
+      6,
+      Math.min(14, Math.round(((liveDist.Walking || 39) / 200) * 28) + (policyStressed ? 4 : 0))
+    );
+    citizens.filter((c) => c.transport === "Walking").slice(0, desiredWalkers).forEach(add);
+    citizens.filter((c) => c.transport === "Bus").slice(0, 8).forEach(add);
+    citizens.filter((c) => c.transport === "Rickshaw").slice(0, 4).forEach(add);
+    citizens.forEach(add);
+
+    let walkIdx = 0;
+    let busIdx = 0;
+    let rickIdx = 0;
+    let otherIdx = 0;
+
+    return picked.map((citizen, idx) => {
+      const change = changeById[citizen.citizen_id];
+      const proposedOverBudget =
+        lastPolicyResponse?.status === "rejected" &&
+        citizen.transport === "Bus" &&
+        Number(lastPolicyResponse.new_fare) * 2 > Number(citizen.daily_budget || 100);
+
+      // Visually illustrate walking switch when a citizen switched OR was priced out in proposed scenario
+      const effectiveMode = change
+        ? change.to_mode
+        : proposedOverBudget && idx % 2 === 0
+          ? "Walking"
+          : citizen.transport || "Bus";
+
+      let x = 0;
+      let z = 9.2;
+      let axis = "x";
+      let speed = 2.1;
+      let minBound = -56;
+      let maxBound = 56;
+
+      if (effectiveMode === "Walking") {
+        const laneChoice = walkIdx % 4;
+        if (laneChoice === 0) {
+          x = -46 + (walkIdx * 11) % 92;
+          z = -9.4;
+          axis = "x";
+          speed = 2.2 + (walkIdx % 3) * 0.35;
+        } else if (laneChoice === 1) {
+          x = 46 - (walkIdx * 11) % 92;
+          z = 9.4;
+          axis = "x";
+          speed = -(2.1 + (walkIdx % 3) * 0.3);
+        } else if (laneChoice === 2) {
+          x = -9.4;
+          z = -38 + (walkIdx * 9) % 76;
+          axis = "z";
+          speed = 2.0 + (walkIdx % 2) * 0.4;
+          minBound = -44;
+          maxBound = 44;
+        } else {
+          x = 9.4;
+          z = 38 - (walkIdx * 9) % 76;
+          axis = "z";
+          speed = -(2.0 + (walkIdx % 2) * 0.35);
+          minBound = -44;
+          maxBound = 44;
+        }
+        walkIdx += 1;
+      } else if (effectiveMode === "Bus") {
+        // Cluster around the 2 bus stops
+        const stopA = busIdx % 2 === 0;
+        const offset = (Math.floor(busIdx / 2) - 1.5) * 1.65;
+        x = (stopA ? -25 : 25) + offset;
+        z = stopA ? -11.4 : 11.4;
+        busIdx += 1;
+      } else if (effectiveMode === "Rickshaw") {
+        x = (rickIdx % 2 === 0 ? 33 : -33) + (rickIdx - 1) * 1.8;
+        z = rickIdx % 2 === 0 ? -12.6 : 12.6;
+        rickIdx += 1;
+      } else {
+        x = (otherIdx % 2 === 0 ? -22 : 22) + (otherIdx - 1) * 2.1;
+        z = otherIdx % 2 === 0 ? -29.5 : 29.5;
+        otherIdx += 1;
+      }
+
+      return {
+        citizen,
+        mode: effectiveMode,
+        fromMode: change?.from_mode || (proposedOverBudget ? "Bus" : citizen.baseline_transport),
+        affected: Boolean(change) || proposedOverBudget,
+        x,
+        z,
+        axis,
+        speed,
+        minBound,
+        maxBound,
+        phase: idx * 0.9
+      };
+    });
+  }, [citizens, selectedCitizenId, mapReactions, changeById, liveDist, lastPolicyResponse, policyStressed]);
 
   return (
     <>
@@ -566,6 +1097,12 @@ function CityScene() {
         />
       ))}
 
+      {/* Key Urban Policy Landmarks */}
+      <BusStop3D position={[-25, 0, -12.2]} rotationY={0} label="BUS STOP A" stress={policyStressed} />
+      <BusStop3D position={[25, 0, 12.2]} rotationY={Math.PI} label="BUS STOP B" stress={policyStressed} />
+      <SchoolLandmark position={[-38, 0, -34]} />
+      <MarketShopLandmark position={[38, 0, -34]} />
+
       <GreenSpace position={[-62, 0, -34]} width={12} depth={13} />
       <GreenSpace position={[62, 0, 34]} width={12} depth={13} />
       <GreenSpace position={[-62, 0, 34]} width={12} depth={13} />
@@ -591,9 +1128,10 @@ function CityScene() {
       <CityBench position={[-60, 0, -12]} />
       <CityBench position={[60, 0, 12]} />
 
-      {vehicleData.map((vehicle, index) => (
+      {/* Dynamic Policy-Reactive Buses & Cars */}
+      {dynamicVehicles.map((vehicle) => (
         <TrafficVehicle
-          key={index}
+          key={vehicle.key}
           url={vehicle.type === "bus" ? "/models/bus.glb" : "/models/car.glb"}
           startX={vehicle.startX}
           lane={vehicle.lane}
@@ -602,16 +1140,44 @@ function CityScene() {
         />
       ))}
 
+      {/* Dynamic Policy-Reactive Auto-Rickshaws */}
+      {dynamicRickshaws.map((rickshaw) => (
+        <RickshawVehicle
+          key={rickshaw.key}
+          startX={rickshaw.startX}
+          lane={rickshaw.lane}
+          speed={rickshaw.speed}
+        />
+      ))}
+
+      {/* Animated 3D Walking & Commuting Citizens + Floating Reactions */}
+      {citizenActors.map((actor) => {
+        const cid = actor.citizen.citizen_id;
+        const reaction = mapReactions[cid];
+        const isSelected = cid === selectedCitizenId;
+        return (
+          <CitizenAvatar3D
+            key={cid}
+            actor={actor}
+            isSelected={isSelected}
+            isAffected={actor.affected}
+            showReaction={showMapReactions && Boolean(reaction)}
+            reactionData={reaction}
+            onSelect={onSelectCitizen}
+          />
+        );
+      })}
+
       <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.06}
         enablePan
         enableZoom
-        minDistance={25}
+        minDistance={22}
         maxDistance={115}
         maxPolarAngle={Math.PI / 2.08}
-        target={[0, 5, 0]}
+        target={[0, 4, 0]}
       />
     </>
   );
@@ -742,6 +1308,10 @@ function App() {
   const [chatHistoryByCitizen, setChatHistoryByCitizen] = useState({});
   const [isChatLoading, setIsChatLoading] = useState(false);
 
+  // On-map 3D citizen reaction bubbles state
+  const [mapReactions, setMapReactions] = useState({});
+  const [showMapReactions, setShowMapReactions] = useState(true);
+
   // Experiments & Self-Improvement state
   const [comparison, setComparison] = useState(null);
   const [improvementResult, setImprovementResult] = useState(null);
@@ -763,11 +1333,86 @@ function App() {
     try {
       const profile = await fetchCitizenProfile(cid, includeReaction);
       setSelectedProfile(profile);
+      if (profile?.reaction && typeof profile.reaction === "object") {
+        setMapReactions((prev) => ({
+          ...prev,
+          [cid]: {
+            en: profile.reaction.reaction_en || profile.reaction.reaction,
+            ur: profile.reaction.reaction_ur || "",
+            sentiment: profile.reaction.sentiment || "neutral"
+          }
+        }));
+      }
     } catch {
       setSelectedProfile(null);
     } finally {
       setLoadingProfile(false);
     }
+  };
+
+  // Populate live bilingual 3D map reaction bubbles for 4 featured citizens after a policy event
+  const refreshMapReactionsForPolicy = async (citizenList, policyRes, oldFare, newFare) => {
+    const chosen = [];
+    const seen = new Set();
+    const pick = (c) => {
+      if (!c || seen.has(c.citizen_id) || chosen.length >= 4) return;
+      seen.add(c.citizen_id);
+      chosen.push(c);
+    };
+
+    // Prioritize switched citizens first, then diverse Bus/Walking occupations
+    for (const ch of policyRes?.citizen_changes || []) {
+      pick(citizenList.find((c) => c.citizen_id === ch.citizen_id));
+    }
+    for (const occ of ["Student", "Teacher", "Office Worker", "Driver"]) {
+      pick(
+        citizenList.find((c) => c.occupation === occ && c.transport === "Bus") ||
+          citizenList.find((c) => c.occupation === occ)
+      );
+    }
+    citizenList.slice(0, 4).forEach(pick);
+
+    const nextReactions = {};
+    await Promise.all(
+      chosen.map(async (c) => {
+        try {
+          if (policyRes?.status === "applied") {
+            const prof = await fetchCitizenProfile(c.citizen_id, true);
+            if (prof?.reaction && typeof prof.reaction === "object") {
+              nextReactions[c.citizen_id] = {
+                en: prof.reaction.reaction_en || prof.reaction.reaction,
+                ur: prof.reaction.reaction_ur || "",
+                sentiment: prof.reaction.sentiment || "neutral"
+              };
+              return;
+            }
+          }
+          // When CSP blocked the policy (or before a policy commits), ask the live citizen agent directly!
+          const prompt =
+            policyRes?.status === "rejected"
+              ? `The city proposed raising bus fare from Rs. ${oldFare} to Rs. ${newFare} (blocked by CSP fairness gate). How do you react?`
+              : `The bus fare changed from Rs. ${oldFare} to Rs. ${newFare}. How does this affect your commute?`;
+          const chatRes = await chatWithCitizen(c.citizen_id, prompt, []);
+          nextReactions[c.citizen_id] = {
+            en: chatRes.details?.reply_en || chatRes.reply,
+            ur: chatRes.details?.reply_ur || "",
+            sentiment:
+              policyRes?.status === "rejected"
+                ? "negative"
+                : chatRes.details?.sentiment || "neutral"
+          };
+        } catch {
+          // Safe fallback message if offline
+          nextReactions[c.citizen_id] = {
+            en: `[Simulated] Bus fare Rs. ${oldFare} → Rs. ${newFare} affects my daily ${c.transport} budget.`,
+            ur: `[نقلی ردعمل] بس کرایہ ${oldFare} سے ${newFare} روپے ہونے سے میرے روزانہ سفر پر اثر پڑے گا۔`,
+            sentiment: newFare > oldFare ? "negative" : "positive"
+          };
+        }
+      })
+    );
+    setMapReactions(nextReactions);
+    setShowMapReactions(true);
   };
 
   // Initial load from live FastAPI backend
@@ -912,6 +1557,9 @@ function App() {
           loadSelectedProfile(selectedCitizenId, true);
         }
 
+        // Trigger live floating English+Urdu reaction bubbles right on the 3D map
+        refreshMapReactionsForPolicy(updatedCitizens, res, oldFare, value);
+
         if (res.status === "rejected") {
           setStatus(
             `CSP Gate BLOCKED Rs. ${oldFare} → Rs. ${value}: ${res.message} (${res.csp_detected} violation(s) detected).`
@@ -956,6 +1604,7 @@ function App() {
         setSimResults(sim);
         setCitizens(updatedCitizens);
         setLastPolicyResponse(null);
+        setMapReactions({});
         setSimulationCount(sim?.policies_applied ?? 0);
         const baseFare = sim?.baseline_fare ?? 50;
         setPolicies((previous) =>
@@ -1406,22 +2055,59 @@ function App() {
               <h2>Explore Your Smart City</h2>
 
               <p>
-                Explore an expanded urban environment with buildings,
-                roads, traffic, and green spaces.
+                Watch animated citizens, buses, auto-rickshaws, bus stops, school, and shops react live on the map when you apply a policy. Click any 3D person to inspect &amp; chat.
               </p>
             </div>
 
-            <div className="live-label">
-              <span></span>
-              3D ENVIRONMENT
+            <div className="city-header-actions">
+              <button
+                type="button"
+                className={`map-toggle-btn ${showMapReactions ? "active" : ""}`}
+                onClick={() => setShowMapReactions((prev) => !prev)}
+              >
+                <Sparkles size={15} />
+                {showMapReactions ? "Map Reactions: ON" : "Map Reactions: OFF"}
+              </button>
+
+              <div className="live-label">
+                <span></span>
+                3D ENVIRONMENT
+              </div>
             </div>
           </div>
+
+          {lastPolicyResponse && (
+            <div
+              className={`map-policy-banner ${
+                lastPolicyResponse.status === "rejected" ? "banner-rejected" : "banner-applied"
+              }`}
+            >
+              {lastPolicyResponse.status === "rejected" ? (
+                <AlertTriangle size={16} />
+              ) : (
+                <ShieldCheck size={16} />
+              )}
+              <span>
+                <strong>
+                  {lastPolicyResponse.status === "rejected"
+                    ? `CSP Gate Blocked Rs. ${lastPolicyResponse.old_fare} → Rs. ${lastPolicyResponse.new_fare}:`
+                    : `Policy Applied (Rs. ${lastPolicyResponse.old_fare} → Rs. ${lastPolicyResponse.new_fare}):`}
+                </strong>{" "}
+                {lastPolicyResponse.message} —{" "}
+                <em>
+                  {Object.keys(mapReactions).length > 0
+                    ? `${Object.keys(mapReactions).length} live citizen reactions shown on map`
+                    : "Fetching citizen reactions on map..."}
+                </em>
+              </span>
+            </div>
+          )}
 
           <div className="city-panel">
             <div className="city-canvas">
               <Canvas
                 shadows
-                camera={{ position: [48, 43, 58], fov: 42 }}
+                camera={{ position: [44, 38, 52], fov: 42 }}
                 dpr={[1, 1.5]}
                 gl={{
                   antialias: true,
@@ -1429,7 +2115,15 @@ function App() {
                 }}
               >
                 <Suspense fallback={<CityLoading />}>
-                  <CityScene />
+                  <CityScene
+                    citizens={citizens}
+                    simResults={simResults}
+                    lastPolicyResponse={lastPolicyResponse}
+                    selectedCitizenId={selectedCitizenId}
+                    mapReactions={mapReactions}
+                    showMapReactions={showMapReactions}
+                    onSelectCitizen={handleSelectCitizen}
+                  />
                 </Suspense>
               </Canvas>
             </div>
@@ -1442,18 +2136,23 @@ function App() {
 
               <div className="city-legend">
                 <span>
-                  <i className="legend-bus"></i>
+                  <i className="legend-dot" style={{ background: "#22c55e" }}></i>
+                  Walking ({simResults?.walking_users ?? "—"})
+                </span>
+
+                <span>
+                  <i className="legend-dot" style={{ background: "#3b82f6" }}></i>
                   Bus ({simResults?.bus_users ?? "—"})
                 </span>
 
                 <span>
-                  <i className="legend-car"></i>
-                  Walk ({simResults?.walking_users ?? "—"}) · Rickshaw ({simResults?.rickshaw_users ?? "—"})
+                  <i className="legend-dot" style={{ background: "#f59e0b" }}></i>
+                  Rickshaw ({simResults?.rickshaw_users ?? "—"})
                 </span>
 
                 <span>
-                  <i className="legend-building"></i>
-                  Buildings ({buildingCount})
+                  <i className="legend-dot" style={{ background: "#a855f7" }}></i>
+                  RideShare ({simResults?.other_users ?? "—"})
                 </span>
               </div>
             </div>
@@ -1461,7 +2160,7 @@ function App() {
 
           <p className="city-instruction">
             <strong>3D Controls:</strong> Drag to rotate · Scroll to zoom ·
-            Right-click to move
+            Right-click to pan · <strong>Click any walking/waiting 3D citizen</strong> to inspect their profile &amp; reaction
           </p>
 
         </section>
