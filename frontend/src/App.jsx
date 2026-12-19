@@ -1258,20 +1258,198 @@ const fallbackCitizens = [
 ===================================================== */
 
 const initialPolicies = [
+  /* TRANSPORTATION */
   {
     id: 1,
     name: "Public Bus Fare",
     category: "Transportation",
     description:
-      "Adjust the one-way public bus ticket price (daily return commute = fare × 2).",
+      "Adjust the one-way public bus ticket price (daily return commute = fare × 2). Uses ML models + CSP Gate.",
     value: 50,
     originalValue: 50,
     unit: "Rs.",
+    unitPos: "prefix",
+    direction: "lower_is_better",
     min: 10,
     max: 200,
     step: 5
+  },
+  {
+    id: 2,
+    name: "Free Public Transport",
+    category: "Transportation",
+    description:
+      "Subsidize neighborhood bus fares up to 100% free transit for daily commuters.",
+    value: 0,
+    originalValue: 0,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
+  },
+  {
+    id: 3,
+    name: "Rickshaw Fare Cap",
+    category: "Transportation",
+    description:
+      "Set the maximum one-way auto-rickshaw fare cap for short neighborhood trips.",
+    value: 120,
+    originalValue: 120,
+    unit: "Rs.",
+    unitPos: "prefix",
+    direction: "lower_is_better",
+    min: 40,
+    max: 200,
+    step: 10
+  },
+  {
+    id: 4,
+    name: "Fuel Tax Surcharge",
+    category: "Transportation",
+    description:
+      "Adjust the city fuel surcharge affecting daily public transit and rickshaw fares.",
+    value: 10,
+    originalValue: 10,
+    unit: "Rs.",
+    unitPos: "prefix",
+    direction: "lower_is_better",
+    min: 0,
+    max: 100,
+    step: 5
+  },
+  /* EDUCATION */
+  {
+    id: 5,
+    name: "Student Bus Subsidy",
+    category: "Education",
+    description:
+      "Provide discounted monthly transit passes specifically for students and teachers.",
+    value: 0,
+    originalValue: 0,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
+  },
+  {
+    id: 6,
+    name: "School Timing Shift",
+    category: "Education",
+    description:
+      "Stagger morning school opening schedules to ease peak-hour bus crowding for students and teachers.",
+    value: 0,
+    originalValue: 0,
+    unit: " min",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 90,
+    step: 15
+  },
+  /* ENVIRONMENT */
+  {
+    id: 7,
+    name: "Green Walking Lanes",
+    category: "Environment",
+    description:
+      "Build shaded pedestrian walking corridors and tree cover encouraging eco-friendly walking.",
+    value: 0,
+    originalValue: 0,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
+  },
+  {
+    id: 8,
+    name: "Congestion Pollution Fee",
+    category: "Environment",
+    description:
+      "Charge a peak-hour vehicle congestion and emissions fee along main city roads.",
+    value: 0,
+    originalValue: 0,
+    unit: "Rs.",
+    unitPos: "prefix",
+    direction: "lower_is_better",
+    min: 0,
+    max: 100,
+    step: 5
+  },
+  /* SAFETY */
+  {
+    id: 9,
+    name: "Evening Street Lighting",
+    category: "Safety",
+    description:
+      "Upgrade LED street lighting and safe crosswalks for shift, healthcare, and evening commuters.",
+    value: 20,
+    originalValue: 20,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
+  },
+  {
+    id: 10,
+    name: "Accessible Bus Support",
+    category: "Safety",
+    description:
+      "Expand low-floor accessible buses and trained attendants at Bus Stops A and B.",
+    value: 0,
+    originalValue: 0,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
+  },
+  /* OTHER */
+  {
+    id: 11,
+    name: "Electricity Peak Tariff",
+    category: "Other",
+    description:
+      "Adjust peak-hour electricity tariff impacting neighborhood shops, freelancers, and households.",
+    value: 25,
+    originalValue: 25,
+    unit: "Rs.",
+    unitPos: "prefix",
+    direction: "lower_is_better",
+    min: 10,
+    max: 120,
+    step: 5
+  },
+  {
+    id: 12,
+    name: "Low-Income Commute Stipend",
+    category: "Other",
+    description:
+      "Monthly mobility allowance supporting low-income workers and unemployed citizens.",
+    value: 0,
+    originalValue: 0,
+    unit: "%",
+    unitPos: "suffix",
+    direction: "higher_is_better",
+    min: 0,
+    max: 100,
+    step: 10
   }
 ];
+
+function formatPolicyValue(policy, val) {
+  if (val === undefined || val === null) return "Not applied yet";
+  if (!policy?.unit) return String(val);
+  return policy.unitPos === "suffix" ? `${val}${policy.unit}` : `${policy.unit} ${val}`;
+}
 
 const categoryIcons = {
   Transportation: Bus,
@@ -1288,6 +1466,7 @@ const categoryIcons = {
 function App() {
   const [policies, setPolicies] = useState(initialPolicies);
   const [selectedPolicyId, setSelectedPolicyId] = useState(1);
+  const [policyCategoryFilter, setPolicyCategoryFilter] = useState("All");
   const [appliedValues, setAppliedValues] = useState({ 1: 50 });
   const [showAddPolicy, setShowAddPolicy] = useState(false);
 
@@ -1568,7 +1747,10 @@ function App() {
           setAppliedValues((prev) => ({ ...prev, 1: res.current_fare }));
         } else {
           const prevApplied = appliedValues[targetPolicy.id];
-          oldVal = prevApplied !== undefined && prevApplied !== null ? Number(prevApplied) : 0;
+          oldVal =
+            prevApplied !== undefined && prevApplied !== null
+              ? Number(prevApplied)
+              : Number(targetPolicy.originalValue ?? 0);
           setStatus(
             `Applying "${targetPolicy.name}" (${oldVal} → ${value}) across 200 citizens...`
           );
@@ -1577,7 +1759,8 @@ function App() {
             category: targetPolicy.category,
             description: targetPolicy.description,
             oldValue: oldVal,
-            newValue: value
+            newValue: value,
+            direction: targetPolicy.direction || "auto"
           });
           setAppliedValues((prev) => ({ ...prev, [targetPolicy.id]: value }));
         }
@@ -2597,19 +2780,34 @@ function App() {
 
             <div className="policy-library-heading">
               <div>
-                <h3>Your Policies</h3>
-                <p>Select a policy to adjust and test it.</p>
+                <h3>All City Policies</h3>
+                <p>Filter by category or select any policy to adjust and apply live.</p>
               </div>
 
               <span className="policy-count">
-                {policies.length}{" "}
-                {policies.length === 1 ? "Policy" : "Policies"}
+                {policies.filter((p) => policyCategoryFilter === "All" || p.category === policyCategoryFilter).length}{" "}
+                / {policies.length} Policies
               </span>
+            </div>
+
+            <div className="transport-filter-pills" style={{ marginBottom: 14 }}>
+              {["All", "Transportation", "Education", "Environment", "Safety", "Other"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`filter-pill ${policyCategoryFilter === cat ? "active" : ""}`}
+                  onClick={() => setPolicyCategoryFilter(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
 
             <div className="policy-list">
 
-              {policies.map((policy) => {
+              {policies
+                .filter((p) => policyCategoryFilter === "All" || p.category === policyCategoryFilter)
+                .map((policy) => {
                 const Icon =
                   categoryIcons[policy.category] || SlidersHorizontal;
 
@@ -2678,47 +2876,23 @@ function App() {
                 <div className="fare-display">
                   <span>Selected policy value</span>
 
-                  <h2>
-                    {selectedPolicy.unit ? `${selectedPolicy.unit} ` : ""}
-                    {selectedValue}
-                  </h2>
+                  <h2>{formatPolicyValue(selectedPolicy, selectedValue)}</h2>
                 </div>
 
-                {selectedPolicy.id === 1 ? (
-                  <>
-                    <input
-                      type="range"
-                      min={selectedPolicy.min}
-                      max={selectedPolicy.max}
-                      step={selectedPolicy.step}
-                      value={selectedValue}
-                      onChange={(e) =>
-                        updateSelectedValue(e.target.value)
-                      }
-                      className="fare-slider"
-                    />
+                <input
+                  type="range"
+                  min={selectedPolicy.min}
+                  max={selectedPolicy.max}
+                  step={selectedPolicy.step}
+                  value={selectedValue}
+                  onChange={(e) => updateSelectedValue(e.target.value)}
+                  className="fare-slider"
+                />
 
-                    <div className="slider-labels">
-                      <span>Rs. 10</span>
-                      <span>Rs. 200</span>
-                    </div>
-                  </>
-                ) : (
-                  <label className="policy-value-label">
-                    Adjust policy value
-
-                    <input
-                      type="number"
-                      min={selectedPolicy.min}
-                      max={selectedPolicy.max}
-                      step={selectedPolicy.step}
-                      value={selectedValue}
-                      onChange={(e) =>
-                        updateSelectedValue(e.target.value)
-                      }
-                    />
-                  </label>
-                )}
+                <div className="slider-labels">
+                  <span>{formatPolicyValue(selectedPolicy, selectedPolicy.min)}</span>
+                  <span>{formatPolicyValue(selectedPolicy, selectedPolicy.max)}</span>
+                </div>
 
                 <div className="fare-comparison">
 
@@ -2727,20 +2901,15 @@ function App() {
 
                     <strong>
                       {hasBeenApplied
-                        ? `${selectedPolicy.unit || ""} ${appliedValue}`
-                        : "Not applied yet"}
+                        ? formatPolicyValue(selectedPolicy, appliedValue)
+                        : `Baseline (${formatPolicyValue(selectedPolicy, selectedPolicy.originalValue)})`}
                     </strong>
                   </div>
 
                   <div>
                     <span>New selected value</span>
 
-                    <strong>
-                      {selectedPolicy.unit
-                        ? `${selectedPolicy.unit} `
-                        : ""}
-                      {selectedValue}
-                    </strong>
+                    <strong>{formatPolicyValue(selectedPolicy, selectedValue)}</strong>
                   </div>
 
                 </div>
