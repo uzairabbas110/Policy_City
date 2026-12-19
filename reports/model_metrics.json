@@ -15,12 +15,20 @@
     }
   },
   "classification": {
-    "accuracy": 0.7916666666666666,
+    "accuracy": 0.825,
+    "cross_validation_accuracy": 0.8720511567285761,
+    "cross_validation_fold_scores": [
+      0.8854166666666666,
+      0.8817204301075269,
+      0.8535353535353535,
+      0.8802083333333334,
+      0.859375
+    ],
     "classification_report": {
       "Bus": {
-        "precision": 0.8961748633879781,
-        "recall": 0.8586387434554974,
-        "f1-score": 0.8770053475935828,
+        "precision": 0.8805970149253731,
+        "recall": 0.9267015706806283,
+        "f1-score": 0.9030612244897959,
         "support": 191.0
       },
       "Carpool": {
@@ -30,37 +38,37 @@
         "support": 3.0
       },
       "Rickshaw": {
-        "precision": 0.2,
+        "precision": 0.2727272727272727,
         "recall": 0.3,
-        "f1-score": 0.24,
+        "f1-score": 0.2857142857142857,
         "support": 10.0
       },
       "Walking": {
-        "precision": 0.5609756097560976,
-        "recall": 0.6388888888888888,
-        "f1-score": 0.5974025974025974,
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1-score": 0.5714285714285714,
         "support": 36.0
       },
-      "accuracy": 0.7916666666666666,
+      "accuracy": 0.825,
       "macro avg": {
-        "precision": 0.41428761828601895,
-        "recall": 0.44938190808609657,
-        "f1-score": 0.42860198624904505,
+        "precision": 0.45499773857982806,
+        "recall": 0.4316753926701571,
+        "f1-score": 0.44005102040816324,
         "support": 240.0
       },
       "weighted avg": {
-        "precision": 0.8056855035763472,
-        "recall": 0.7916666666666666,
-        "f1-score": 0.7975604787369494,
+        "precision": 0.8121720940750791,
+        "recall": 0.825,
+        "f1-score": 0.8163052721088436,
         "support": 240.0
       }
     },
     "confusion_matrix": [
       [
-        164,
+        177,
         0,
-        10,
-        17
+        6,
+        8
       ],
       [
         2,
@@ -75,10 +83,10 @@
         1
       ],
       [
-        12,
+        17,
         0,
         1,
-        23
+        18
       ]
     ],
     "class_labels": [
@@ -91,8 +99,8 @@
     "test_scenario_count": 240
   },
   "regression": {
-    "mae_rupees": 56.9495344812938,
-    "rmse_rupees": 148.7593932954415,
+    "mae_rupees": 56.949534481293846,
+    "rmse_rupees": 148.75939329544153,
     "r2": 0.9877141183626721,
     "test_citizen_count": 40,
     "test_scenario_count": 240
