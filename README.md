@@ -30,7 +30,7 @@ React + Three.js / React Three Fiber 3D City  (Member 3 — Frontend)
 | :--- | :--- | :--- | :--- |
 | **Member 1 (`rija`)** | Synthetic Dataset, ML Models & Project Docs | `dataset/`, `ml/`, `models/`, `reports/`, `docs/`, `tests/test_ml_models.py`, `rija_MEMBER1_README.md` | Integrated on `main` |
 | **Member 2** | Bilingual AI Citizen Agents, Memory & Self-Improvement Loop | `agents/`, `improvement/`, `workspace/`, `results/`, `tests/test_agents.py`, `MEMBER2_README.md` | Integrated on `main` |
-| **Member 3** | React Frontend & 3D Neighbourhood Visualization | `frontend/` (`CityScene.jsx`, `Citizen.jsx`, `PolicyPanel.jsx`, `CitizenProfile.jsx`, `ImpactDashboard.jsx`) | In Progress |
+| **Member 3** | React Frontend & 3D Neighbourhood Visualization | `frontend/` (`src/App.jsx`, `src/App.css`, `src/api/api.js`, `public/models/*.glb`) | Integrated on `main` |
 | **Member 4 (`seharbuilds`)** | FastAPI Backend, Shared Schemas, Simulation & CSP Gate | `backend/` (`main.py`, `schemas.py`, `api_routes.py`, `simulation.py`, `csp_gate.py`, `integrations.py`, `config.py`, `transport.py`, `errors.py`) | Integrated on `main` |
 
 ---
@@ -78,13 +78,22 @@ pip install -r requirements.txt
 pip install fastapi uvicorn httpx
 ```
 
-### 3. Run the FastAPI Backend
-From the repository root:
+### 3. Run the Full-Stack Application
+
+**Terminal 1 — Start the FastAPI Backend (from repository root):**
 ```bash
 uvicorn backend.main:app --reload --port 8000
 ```
 - Interactive Swagger docs: `http://127.0.0.1:8000/docs`
 - Live integration health check: `http://127.0.0.1:8000/api/health` (confirms `dataset_loaded: true`, `engine: "ml_models"`, and all three modules `ml_models`, `agents`, `improvement` ready).
+
+**Terminal 2 — Start the React + 3D City Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Open the 3D Policy City Dashboard at: `http://127.0.0.1:5173/` (automatically proxies `/api/*` to `http://127.0.0.1:8000`).
 
 ### 4. Optional LLM Configuration (`.env`)
 ```env

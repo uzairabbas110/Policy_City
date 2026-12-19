@@ -1,9 +1,21 @@
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, useGLTF, Html } from "@react-three/drei";
 import * as THREE from "three";
 import "./App.css";
+import {
+  fetchHealth,
+  fetchCitizens,
+  fetchCitizenProfile,
+  applyBusFarePolicy,
+  fetchSimulationResults,
+  resetSimulation,
+  chatWithCitizen,
+  runSelfImprovement,
+  runCspExperiment,
+  fetchExperimentComparison
+} from "./api/api";
 
 import {
   LayoutDashboard,
@@ -26,7 +38,12 @@ import {
   Plus,
   CheckCircle2,
   Wallet,
-  TrendingUp
+  TrendingUp,
+  Send,
+  Sparkles,
+  FlaskConical,
+  AlertTriangle,
+  Search
 } from "lucide-react";
 
 import {
@@ -611,44 +628,50 @@ function CityLoading() {
 }
 
 /* =====================================================
-   CITIZEN DATA
+   FALLBACK DEMO CITIZENS (used only if backend is offline)
 ===================================================== */
 
-const citizens = [
+const fallbackCitizens = [
   {
-    id: 1,
+    citizen_id: 1,
     name: "Ali Ahmed",
     age: 22,
     occupation: "University Student",
-    income: 15000,
+    monthly_income: 15000,
+    daily_budget: 100,
     transport: "Bus",
+    baseline_transport: "Bus",
     personality: "Budget-conscious",
-    family: "Lives with parents",
-    routine: "Travels to university daily",
+    family_status: "Lives with parents",
+    daily_routine: "Travels to university daily",
     reaction: "The increased bus fare will make my daily travel more expensive."
   },
   {
-    id: 2,
+    citizen_id: 2,
     name: "Sara Khan",
     age: 29,
     occupation: "School Teacher",
-    income: 35000,
+    monthly_income: 35000,
+    daily_budget: 140,
     transport: "Bus",
+    baseline_transport: "Bus",
     personality: "Practical",
-    family: "Small family",
-    routine: "Travels to school every morning",
+    family_status: "Small family",
+    daily_routine: "Travels to school every morning",
     reaction: "I may need to adjust my monthly budget because of the new fare."
   },
   {
-    id: 3,
+    citizen_id: 3,
     name: "Usman Malik",
     age: 35,
     occupation: "Office Worker",
-    income: 55000,
+    monthly_income: 55000,
+    daily_budget: 200,
     transport: "Car",
+    baseline_transport: "Car",
     personality: "Convenience-focused",
-    family: "Married",
-    routine: "Commutes to office by car",
+    family_status: "Married",
+    daily_routine: "Commutes to office by car",
     reaction: "The policy may not affect my daily travel directly."
   }
 ];
@@ -662,7 +685,8 @@ const initialPolicies = [
     id: 1,
     name: "Public Bus Fare",
     category: "Transportation",
-    description: "Adjust the ticket price for city transportation.",
+    description:
+      "Adjust the one-way public bus ticket price (daily return commute = fare × 2).",
     value: 50,
     originalValue: 50,
     unit: "Rs.",
@@ -687,11 +711,7 @@ const categoryIcons = {
 function App() {
   const [policies, setPolicies] = useState(initialPolicies);
   const [selectedPolicyId, setSelectedPolicyId] = useState(1);
-
-  const [appliedValues, setAppliedValues] = useState({
-    1: 50
-  });
-
+  const [appliedValues, setAppliedValues] = useState({ 1: 50 });
   const [showAddPolicy, setShowAddPolicy] = useState(false);
 
   const [newPolicy, setNewPolicy] = useState({
@@ -701,30 +721,148 @@ function App() {
     value: "10"
   });
 
-  const [selectedCitizen, setSelectedCitizen] = useState(citizens[0]);
-  const [status, setStatus] = useState("Current policy is active.");
+  // Live backend state
+  const [backendOnline, setBackendOnline] = useState(false);
+  const [health, setHealth] = useState(null);
+  const [citizens, setCitizens] = useState(fallbackCitizens);
+  const [citizenSearch, setCitizenSearch] = useState("");
+  const [transportFilter, setTransportFilter] = useState("All");
+  const [selectedCitizenId, setSelectedCitizenId] = useState(1);
+  const [selectedProfile, setSelectedProfile] = useState(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+
+  const [simResults, setSimResults] = useState(null);
+  const [lastPolicyResponse, setLastPolicyResponse] = useState(null);
+  const [status, setStatus] = useState("Connecting to Policy City backend...");
+  const [isApplying, setIsApplying] = useState(false);
   const [simulationCount, setSimulationCount] = useState(0);
+
+  // Bilingual AI Citizen Chat state
+  const [chatInput, setChatInput] = useState("");
+  const [chatHistoryByCitizen, setChatHistoryByCitizen] = useState({});
+  const [isChatLoading, setIsChatLoading] = useState(false);
+
+  // Experiments & Self-Improvement state
+  const [comparison, setComparison] = useState(null);
+  const [improvementResult, setImprovementResult] = useState(null);
+  const [cspExperimentResult, setCspExperimentResult] = useState(null);
+  const [isRunningImprovement, setIsRunningImprovement] = useState(false);
+  const [isRunningCspExp, setIsRunningCspExp] = useState(false);
 
   const selectedPolicy =
     policies.find((policy) => policy.id === selectedPolicyId) || policies[0];
-
   const selectedValue = selectedPolicy?.value ?? 0;
-
-  const appliedValue = selectedPolicy
-    ? appliedValues[selectedPolicy.id]
-    : undefined;
-
-  const hasBeenApplied =
-    appliedValue !== undefined && appliedValue !== null;
+  const appliedValue = selectedPolicy ? appliedValues[selectedPolicy.id] : undefined;
+  const hasBeenApplied = appliedValue !== undefined && appliedValue !== null;
 
   const buildingCount = cityBuildings.length;
   const vehicleCount = vehicleData.length;
+
+  const loadSelectedProfile = async (cid, includeReaction = true) => {
+    setLoadingProfile(true);
+    try {
+      const profile = await fetchCitizenProfile(cid, includeReaction);
+      setSelectedProfile(profile);
+    } catch {
+      setSelectedProfile(null);
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
+
+  // Initial load from live FastAPI backend
+  useEffect(() => {
+    let active = true;
+
+    async function bootstrap() {
+      try {
+        const [h, cList, sim, comp] = await Promise.all([
+          fetchHealth(),
+          fetchCitizens(),
+          fetchSimulationResults(),
+          fetchExperimentComparison().catch(() => null)
+        ]);
+        if (!active) return;
+
+        setBackendOnline(true);
+        setHealth(h);
+        if (Array.isArray(cList) && cList.length > 0) {
+          setCitizens(cList);
+          const firstBus = cList.find((c) => c.occupation === "Student") || cList[0];
+          setSelectedCitizenId(firstBus.citizen_id);
+          loadSelectedProfile(firstBus.citizen_id, true);
+        }
+        setSimResults(sim);
+        setSimulationCount(sim?.policies_applied ?? 0);
+        if (sim?.current_fare != null) {
+          setPolicies((prev) =>
+            prev.map((p) =>
+              p.id === 1
+                ? { ...p, value: sim.current_fare, originalValue: sim.baseline_fare ?? 50 }
+                : p
+            )
+          );
+          setAppliedValues((prev) => ({ ...prev, 1: sim.current_fare }));
+        }
+        if (sim?.last_policy) {
+          setLastPolicyResponse(sim.last_policy);
+        }
+        if (comp) {
+          setComparison(comp);
+        }
+        setStatus(
+          `Connected to live backend (${h.engine}, ${h.total_citizens} synthetic citizens loaded).`
+        );
+      } catch (err) {
+        if (!active) return;
+        setBackendOnline(false);
+        setStatus(
+          `Backend offline (${err.message}). Showing fallback frontend demo — start uvicorn on port 8000 for live ML & AI agents.`
+        );
+      }
+    }
+
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedCitizen = useMemo(() => {
+    const base =
+      citizens.find((c) => c.citizen_id === selectedCitizenId) || citizens[0];
+    if (selectedProfile && selectedProfile.citizen_id === base?.citizen_id) {
+      return { ...base, ...selectedProfile };
+    }
+    return base;
+  }, [citizens, selectedCitizenId, selectedProfile]);
+
+  const filteredCitizens = useMemo(() => {
+    const q = citizenSearch.trim().toLowerCase();
+    return citizens.filter((c) => {
+      if (transportFilter !== "All" && c.transport !== transportFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        String(c.name || "").toLowerCase().includes(q) ||
+        String(c.occupation || "").toLowerCase().includes(q) ||
+        String(c.citizen_id).includes(q)
+      );
+    });
+  }, [citizens, citizenSearch, transportFilter]);
+
+  const handleSelectCitizen = (citizen) => {
+    setSelectedCitizenId(citizen.citizen_id);
+    if (backendOnline) {
+      loadSelectedProfile(citizen.citizen_id, true);
+    }
+  };
 
   /* UPDATE POLICY VALUE */
 
   const updateSelectedValue = (value) => {
     const numberValue = Number(value);
-
     if (!Number.isFinite(numberValue)) return;
 
     setPolicies((previous) =>
@@ -736,42 +874,109 @@ function App() {
     );
   };
 
-  /* APPLY POLICY */
+  /* APPLY POLICY (LIVE FASTAPI ML + CSP GATE) */
 
-  const applyPolicy = () => {
-    if (!selectedPolicy) return;
+  const applyPolicy = async () => {
+    if (!selectedPolicy || isApplying) return;
 
     const value = Number(selectedPolicy.value);
-
     if (!Number.isFinite(value) || value < selectedPolicy.min) {
       setStatus("Please enter a valid policy value.");
       return;
     }
-
     if (value > selectedPolicy.max) {
       setStatus(`Value cannot be greater than ${selectedPolicy.max}.`);
       return;
     }
 
+    if (selectedPolicy.id === 1 && backendOnline) {
+      const oldFare = Number(simResults?.current_fare ?? appliedValues[1] ?? 50);
+      setIsApplying(true);
+      setStatus(
+        `Evaluating bus fare Rs. ${oldFare} → Rs. ${value} with ML models & CSP Safety Gate...`
+      );
+      try {
+        const res = await applyBusFarePolicy(oldFare, value);
+        setLastPolicyResponse(res);
+
+        const [updatedSim, updatedCitizens] = await Promise.all([
+          fetchSimulationResults(),
+          fetchCitizens()
+        ]);
+        setSimResults(updatedSim);
+        setCitizens(updatedCitizens);
+        setSimulationCount(updatedSim?.policies_applied ?? simulationCount + 1);
+        setAppliedValues((prev) => ({ ...prev, 1: res.current_fare }));
+
+        if (selectedCitizenId != null) {
+          loadSelectedProfile(selectedCitizenId, true);
+        }
+
+        if (res.status === "rejected") {
+          setStatus(
+            `CSP Gate BLOCKED Rs. ${oldFare} → Rs. ${value}: ${res.message} (${res.csp_detected} violation(s) detected).`
+          );
+        } else {
+          setStatus(
+            `Applied (${res.engine}): ${res.message} CSP violations: ${res.csp_violations}.`
+          );
+        }
+      } catch (err) {
+        setStatus(`Policy request failed: ${err.message}`);
+      } finally {
+        setIsApplying(false);
+      }
+      return;
+    }
+
+    // Fallback or user-created custom policy preview
     setAppliedValues((previous) => ({
       ...previous,
       [selectedPolicyId]: value
     }));
-
     setSimulationCount((count) => count + 1);
-
     setStatus(
-      `"${selectedPolicy.name}" applied in frontend demo mode. Backend simulation is not connected yet.`
+      selectedPolicy.id === 1
+        ? `"${selectedPolicy.name}" applied in offline demo mode.`
+        : `"${selectedPolicy.name}" saved in frontend preview (live backend currently simulates bus_fare).`
     );
   };
 
   /* RESET POLICY */
 
-  const resetPolicy = () => {
-    if (!selectedPolicy) return;
+  const resetPolicy = async () => {
+    if (!selectedPolicy || isApplying) return;
+
+    if (selectedPolicy.id === 1 && backendOnline) {
+      setIsApplying(true);
+      setStatus("Resetting city simulation to baseline fare...");
+      try {
+        const sim = await resetSimulation(false);
+        const updatedCitizens = await fetchCitizens();
+        setSimResults(sim);
+        setCitizens(updatedCitizens);
+        setLastPolicyResponse(null);
+        setSimulationCount(sim?.policies_applied ?? 0);
+        const baseFare = sim?.baseline_fare ?? 50;
+        setPolicies((previous) =>
+          previous.map((policy) =>
+            policy.id === 1 ? { ...policy, value: baseFare } : policy
+          )
+        );
+        setAppliedValues((previous) => ({ ...previous, 1: baseFare }));
+        if (selectedCitizenId != null) {
+          loadSelectedProfile(selectedCitizenId, true);
+        }
+        setStatus(`City simulation reset to baseline fare (Rs. ${baseFare}).`);
+      } catch (err) {
+        setStatus(`Reset failed: ${err.message}`);
+      } finally {
+        setIsApplying(false);
+      }
+      return;
+    }
 
     const originalValue = selectedPolicy.originalValue;
-
     setPolicies((previous) =>
       previous.map((policy) =>
         policy.id === selectedPolicyId
@@ -779,15 +984,107 @@ function App() {
           : policy
       )
     );
-
     setAppliedValues((previous) => ({
       ...previous,
       [selectedPolicyId]: originalValue
     }));
+    setStatus(`"${selectedPolicy.name}" has been reset to its original value.`);
+  };
 
-    setStatus(
-      `"${selectedPolicy.name}" has been reset to its original value.`
-    );
+  /* LIVE CITIZEN CHAT (POST /api/agent/chat) */
+
+  const handleSendChat = async (event) => {
+    event.preventDefault();
+    const message = chatInput.trim();
+    if (!message || !selectedCitizen || isChatLoading) return;
+
+    const cid = selectedCitizen.citizen_id;
+    const prevTurns = chatHistoryByCitizen[cid] || [];
+    setChatInput("");
+    setIsChatLoading(true);
+
+    try {
+      if (!backendOnline) {
+        throw new Error("Backend is offline. Start FastAPI on port 8000 for live AI chat.");
+      }
+      const apiHistory = prevTurns.flatMap((t) => [
+        { role: "user", content: t.user },
+        { role: "citizen", content: t.reply_en || t.reply }
+      ]);
+      const res = await chatWithCitizen(cid, message, apiHistory);
+      setChatHistoryByCitizen((prev) => ({
+        ...prev,
+        [cid]: [
+          ...prevTurns,
+          {
+            user: message,
+            reply: res.reply,
+            reply_en: res.details?.reply_en || res.reply,
+            reply_ur: res.details?.reply_ur || "",
+            sentiment: res.details?.sentiment || "neutral"
+          }
+        ]
+      }));
+    } catch (err) {
+      setChatHistoryByCitizen((prev) => ({
+        ...prev,
+        [cid]: [
+          ...prevTurns,
+          {
+            user: message,
+            reply: `Error: ${err.message}`,
+            reply_en: `Error: ${err.message}`,
+            reply_ur: "",
+            sentiment: "negative"
+          }
+        ]
+      }));
+    } finally {
+      setIsChatLoading(false);
+    }
+  };
+
+  /* SELF-IMPROVEMENT & CSP EXPERIMENT TRIGGERS */
+
+  const handleRunImprovement = async () => {
+    if (!backendOnline || isRunningImprovement) return;
+    setIsRunningImprovement(true);
+    setStatus("Running Member 2 Self-Improvement loop (Reflector → Candidates → CSP Gate)...");
+    try {
+      const res = await runSelfImprovement();
+      setImprovementResult(res.result);
+      const comp = await fetchExperimentComparison();
+      setComparison(comp);
+      setStatus(
+        res.result?.selection_reason || "Self-improvement cycle completed."
+      );
+    } catch (err) {
+      setStatus(`Self-improvement error: ${err.message}`);
+    } finally {
+      setIsRunningImprovement(false);
+    }
+  };
+
+  const handleRunCspExperiment = async () => {
+    if (!backendOnline || isRunningCspExp) return;
+    setIsRunningCspExp(true);
+    const targetFare = Number(policies.find((p) => p.id === 1)?.value || 80);
+    const baseFare = Number(simResults?.baseline_fare ?? 50);
+    const testFare = targetFare === baseFare ? 80 : targetFare;
+    setStatus(`Running CSP ON vs CSP OFF experiment (Rs. ${baseFare} → Rs. ${testFare})...`);
+    try {
+      const res = await runCspExperiment(baseFare, testFare);
+      setCspExperimentResult(res);
+      const comp = await fetchExperimentComparison();
+      setComparison(comp);
+      setStatus(
+        `CSP Experiment complete: CSP ON (${res.csp_on.status}, ${res.csp_on.csp_violations} final violations) vs CSP OFF (${res.csp_off.status}, ${res.csp_off.csp_violations} final violations).`
+      );
+    } catch (err) {
+      setStatus(`CSP experiment error: ${err.message}`);
+    } finally {
+      setIsRunningCspExp(false);
+    }
   };
 
   /* ADD POLICY */
@@ -883,33 +1180,75 @@ function App() {
     setStatus(`"${deletedPolicy?.name || "Policy"}" removed.`);
   };
 
-  /* IMPACT CHART DATA */
+  /* IMPACT CHART DATA (LIVE BACKEND TRANSPORT DISTRIBUTION) */
 
-  const appliedBusFare = appliedValues[1] ?? 50;
-  const busFareChange = appliedBusFare - 50;
+  const appliedBusFare = simResults?.current_fare ?? appliedValues[1] ?? 50;
+  const baselineBusFare = simResults?.baseline_fare ?? 50;
 
-  const impactData = [
-    {
-      group: "Students",
-      before: 80,
-      after: Math.max(0, 80 + busFareChange * 1.2)
-    },
-    {
-      group: "Teachers",
-      before: 90,
-      after: Math.max(0, 90 + busFareChange * 0.9)
-    },
-    {
-      group: "Workers",
-      before: 75,
-      after: Math.max(0, 75 + busFareChange * 0.7)
-    },
-    {
-      group: "Families",
-      before: 85,
-      after: Math.max(0, 85 + busFareChange * 1.1)
+  const impactData = useMemo(() => {
+    const before = simResults?.transport_baseline || {
+      Bus: 108,
+      Walking: 39,
+      Rickshaw: 29,
+      Other: 24
+    };
+    const after =
+      lastPolicyResponse?.proposed_transport && lastPolicyResponse?.status === "rejected"
+        ? lastPolicyResponse.proposed_transport
+        : simResults?.transport_current || before;
+
+    return ["Bus", "Walking", "Rickshaw", "Other"].map((mode) => ({
+      group: mode === "Other" ? "RideShare/Other" : mode,
+      before: Number(before[mode] ?? 0),
+      after: Number(after[mode] ?? 0)
+    }));
+  }, [simResults, lastPolicyResponse]);
+
+  const experimentCards = useMemo(() => {
+    const cards = [];
+    const baseExp = comparison?.agents?.baseline;
+    const impExp = comparison?.agents?.improved;
+    const cspOffRaw = comparison?.csp?.csp_off;
+
+    if (baseExp) {
+      cards.push({
+        id: "baseline",
+        title: "Exp 1: Baseline Agent (CSP ON)",
+        utility: baseExp.utility_score ?? "—",
+        violations: baseExp.csp_violations ?? "—",
+        avgDaily: baseExp.avg_daily_cost ?? "—",
+        budgetExceeded: baseExp.budget_exceeded_count ?? "—",
+        badge: "Baseline",
+        tone: "neutral"
+      });
     }
-  ];
+    if (impExp) {
+      cards.push({
+        id: "improved",
+        title: "Exp 2: Self-Improved Agent (CSP ON)",
+        utility: impExp.utility_score ?? "—",
+        violations: impExp.csp_violations ?? "—",
+        avgDaily: impExp.avg_daily_cost ?? "—",
+        budgetExceeded: impExp.budget_exceeded_count ?? "—",
+        badge: "CSP Passed",
+        tone: "success"
+      });
+    }
+    if (cspOffRaw) {
+      const inner = cspOffRaw.result || cspOffRaw;
+      cards.push({
+        id: "csp_off",
+        title: "Exp 3: CSP Safety Gate OFF (Ablation)",
+        utility: inner.utility_score ?? "N/A",
+        violations: inner.csp_violations ?? "—",
+        avgDaily: inner.avg_daily_cost ?? inner.avg_daily_cost_after ?? "—",
+        budgetExceeded: inner.budget_exceeded_count ?? "—",
+        badge: "CSP Disabled",
+        tone: "warning"
+      });
+    }
+    return cards;
+  }, [comparison]);
 
   const PolicyIcon =
     categoryIcons[selectedPolicy?.category] || SlidersHorizontal;
@@ -958,15 +1297,27 @@ function App() {
             <ChartNoAxesCombined size={19} />
             Impact Analysis
           </a>
+
+          <a href="#experiments-section" className="nav-item">
+            <FlaskConical size={19} />
+            Experiments
+          </a>
         </nav>
 
         <div className="sidebar-bottom">
           <div className="online-indicator">
-            <span className="online-dot"></span>
-            Simulation Environment
+            <span
+              className="online-dot"
+              style={{ background: backendOnline ? "#45c486" : "#f0a54a" }}
+            ></span>
+            {backendOnline ? "Backend Connected" : "Offline Demo Mode"}
           </div>
 
-          <p>AI-powered urban policy testing</p>
+          <p>
+            {backendOnline
+              ? `Engine: ${health?.engine || "ml_models"} · ML + Agents + CSP`
+              : "Start FastAPI on port 8000 for live simulation"}
+          </p>
         </div>
       </aside>
 
@@ -987,10 +1338,12 @@ function App() {
           <div className="topbar-right">
             <div className="weather-chip">
               <CloudSun size={20} />
-              City Environment
+              {backendOnline
+                ? `Live API · Rs. ${appliedBusFare} Bus Fare`
+                : "Simulated Environment"}
             </div>
 
-            <div className="admin-avatar">A</div>
+            <div className="admin-avatar">PC</div>
           </div>
         </header>
 
@@ -1003,35 +1356,39 @@ function App() {
               <span>Total Citizens</span>
               <Users size={22} />
             </div>
-            <h2>150</h2>
-            <p>Target simulated population</p>
+            <h2>{health?.total_citizens ?? citizens.length}</h2>
+            <p>{backendOnline ? "Synthetic citizens loaded" : "Demo profiles"}</p>
           </div>
 
           <div className="stat-card blue-stat">
             <div className="stat-top">
-              <span>City Buildings</span>
-              <Building2 size={22} />
+              <span>Current Bus Fare</span>
+              <Bus size={22} />
             </div>
-            <h2>{buildingCount}</h2>
-            <p>Actual 3D buildings</p>
+            <h2>Rs. {appliedBusFare}</h2>
+            <p>One-way (Rs. {appliedBusFare * 2}/day) · {buildingCount} 3D buildings</p>
           </div>
 
           <div className="stat-card orange-stat">
             <div className="stat-top">
-              <span>Active Vehicles</span>
+              <span>Active Bus Users</span>
               <CarFront size={22} />
             </div>
-            <h2>{vehicleCount}</h2>
-            <p>Vehicles in 3D scene</p>
+            <h2>{simResults?.bus_users ?? vehicleCount}</h2>
+            <p>
+              Walk: {simResults?.walking_users ?? 0} · Rickshaw: {simResults?.rickshaw_users ?? 0}
+            </p>
           </div>
 
           <div className="stat-card green-stat">
             <div className="stat-top">
-              <span>Policies Tested</span>
+              <span>Policies Applied</span>
               <Activity size={22} />
             </div>
             <h2>{simulationCount}</h2>
-            <p>Policy applications</p>
+            <p>
+              {health?.modules?.ml_models ? "ML + Agents + CSP Active" : "Policy runs"}
+            </p>
           </div>
 
         </section>
@@ -1080,23 +1437,23 @@ function App() {
             <div className="city-overlay">
               <div className="city-location">
                 <MapPin size={15} />
-                Policy City · Urban Zone 01
+                Policy City · Synthetic Simulation · Bus Fare Rs. {appliedBusFare}
               </div>
 
               <div className="city-legend">
                 <span>
                   <i className="legend-bus"></i>
-                  Bus
+                  Bus ({simResults?.bus_users ?? "—"})
                 </span>
 
                 <span>
                   <i className="legend-car"></i>
-                  Cars
+                  Walk ({simResults?.walking_users ?? "—"}) · Rickshaw ({simResults?.rickshaw_users ?? "—"})
                 </span>
 
                 <span>
                   <i className="legend-building"></i>
-                  Buildings
+                  Buildings ({buildingCount})
                 </span>
               </div>
             </div>
@@ -1410,15 +1767,17 @@ function App() {
                     type="button"
                     className="apply-btn"
                     onClick={applyPolicy}
+                    disabled={isApplying}
                   >
                     <Play size={17} fill="currentColor" />
-                    Apply Policy
+                    {isApplying ? "Running ML + CSP..." : "Apply Policy"}
                   </button>
 
                   <button
                     type="button"
                     className="reset-btn"
                     onClick={resetPolicy}
+                    disabled={isApplying}
                   >
                     <RotateCcw size={17} />
                     Reset
@@ -1430,6 +1789,41 @@ function App() {
                   <Activity size={17} />
                   <span>{status}</span>
                 </div>
+
+                {lastPolicyResponse && selectedPolicy.id === 1 && (
+                  <div
+                    className={`csp-feedback-box ${
+                      lastPolicyResponse.status === "rejected" ? "csp-rejected" : "csp-applied"
+                    }`}
+                  >
+                    <div className="csp-feedback-header">
+                      {lastPolicyResponse.status === "rejected" ? (
+                        <AlertTriangle size={18} />
+                      ) : (
+                        <ShieldCheck size={18} />
+                      )}
+                      <strong>
+                        CSP Gate:{" "}
+                        {lastPolicyResponse.status === "rejected"
+                          ? "Policy Blocked (City Unchanged)"
+                          : "Policy Applied Safely"}
+                      </strong>
+                      <span className="csp-pill">
+                        Detected: {lastPolicyResponse.csp_detected} · Final Violations:{" "}
+                        {lastPolicyResponse.csp_violations}
+                      </span>
+                    </div>
+                    {lastPolicyResponse.csp_details?.length > 0 && (
+                      <ul className="csp-detail-list">
+                        {lastPolicyResponse.csp_details.map((v, idx) => (
+                          <li key={idx}>
+                            <strong>{v.constraint}:</strong> {v.message}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
 
               </div>
 
@@ -1486,103 +1880,217 @@ function App() {
             </div>
           </div>
 
+          <div className="citizen-filter-bar">
+            <div className="citizen-search-box">
+              <Search size={16} />
+              <input
+                type="text"
+                placeholder="Search 200 citizens by name, occupation, or ID..."
+                value={citizenSearch}
+                onChange={(e) => setCitizenSearch(e.target.value)}
+              />
+            </div>
+
+            <div className="transport-filter-pills">
+              {["All", "Bus", "Walking", "Rickshaw", "RideShare"].map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`filter-pill ${transportFilter === mode ? "active" : ""}`}
+                  onClick={() => setTransportFilter(mode)}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="citizens-layout">
 
-            <div className="citizen-list">
+            <div className="citizen-list citizen-list-scrollable">
 
-              {citizens.map((citizen) => (
+              {filteredCitizens.slice(0, 60).map((citizen) => (
                 <button
                   type="button"
-                  key={citizen.id}
+                  key={citizen.citizen_id}
                   className={`citizen-list-item ${
-                    selectedCitizen.id === citizen.id ? "selected" : ""
+                    selectedCitizen?.citizen_id === citizen.citizen_id ? "selected" : ""
                   }`}
-                  onClick={() => setSelectedCitizen(citizen)}
+                  onClick={() => handleSelectCitizen(citizen)}
                 >
                   <div className="citizen-avatar">
-                    {citizen.name.charAt(0)}
+                    {String(citizen.name || "C").charAt(0)}
                   </div>
 
                   <div className="citizen-list-text">
                     <strong>{citizen.name}</strong>
-                    <span>{citizen.occupation}</span>
+                    <span>
+                      {citizen.occupation} · {citizen.transport}
+                    </span>
                   </div>
 
                   <span className="citizen-arrow">›</span>
                 </button>
               ))}
 
-            </div>
-
-            <div className="citizen-profile">
-
-              <div className="profile-header">
-
-                <div className="profile-avatar">
-                  {selectedCitizen.name.charAt(0)}
-                </div>
-
-                <div>
-                  <h3>{selectedCitizen.name}</h3>
-                  <p>{selectedCitizen.occupation}</p>
-                </div>
-
-                <span className="profile-tag">
-                  Citizen Profile
-                </span>
-
-              </div>
-
-              <div className="profile-info-grid">
-
-                <div>
-                  <span>Age</span>
-                  <strong>{selectedCitizen.age} years</strong>
-                </div>
-
-                <div>
-                  <span>Monthly Income</span>
-                  <strong>
-                    Rs. {selectedCitizen.income.toLocaleString()}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Transport</span>
-                  <strong>{selectedCitizen.transport}</strong>
-                </div>
-
-                <div>
-                  <span>Personality</span>
-                  <strong>{selectedCitizen.personality}</strong>
-                </div>
-
-                <div>
-                  <span>Family Situation</span>
-                  <strong>{selectedCitizen.family}</strong>
-                </div>
-
-                <div>
-                  <span>Daily Routine</span>
-                  <strong>{selectedCitizen.routine}</strong>
-                </div>
-
-              </div>
-
-              <div className="reaction-box">
-
-                <div className="reaction-heading">
-                  <UserRound size={19} />
-                  <strong>Citizen Reaction</strong>
-                </div>
-
-                <p>“{selectedCitizen.reaction}”</p>
-
-                <span>Sample demonstration reaction</span>
-
-              </div>
+              {filteredCitizens.length > 60 && (
+                <p className="citizen-list-more">
+                  Showing first 60 of {filteredCitizens.length} matching citizens — refine search to inspect others.
+                </p>
+              )}
 
             </div>
+
+            {selectedCitizen && (
+              <div className="citizen-profile">
+
+                <div className="profile-header">
+
+                  <div className="profile-avatar">
+                    {String(selectedCitizen.name || "C").charAt(0)}
+                  </div>
+
+                  <div>
+                    <h3>{selectedCitizen.name}</h3>
+                    <p>
+                      {selectedCitizen.occupation}
+                      {selectedCitizen.cluster != null
+                        ? ` · K-Means Cluster #${selectedCitizen.cluster}`
+                        : ""}
+                    </p>
+                  </div>
+
+                  <span className="profile-tag">
+                    {selectedCitizen.transport}
+                  </span>
+
+                </div>
+
+                <div className="profile-info-grid">
+
+                  <div>
+                    <span>Age</span>
+                    <strong>{selectedCitizen.age} years</strong>
+                  </div>
+
+                  <div>
+                    <span>Monthly Income</span>
+                    <strong>
+                      Rs. {Number(selectedCitizen.monthly_income || 0).toLocaleString()}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Daily Budget</span>
+                    <strong>
+                      Rs. {Number(selectedCitizen.daily_budget || 0).toLocaleString()}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Est. Daily Cost</span>
+                    <strong>
+                      {selectedCitizen.daily_transport_cost != null
+                        ? `Rs. ${Number(selectedCitizen.daily_transport_cost).toFixed(2)}`
+                        : "Unmodeled"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Personality</span>
+                    <strong>{selectedCitizen.personality}</strong>
+                  </div>
+
+                  <div>
+                    <span>Family & Routine</span>
+                    <strong>
+                      {selectedCitizen.family_status || selectedCitizen.family_situation || "Single"} ·{" "}
+                      {selectedCitizen.daily_routine || "Standard"}
+                    </strong>
+                  </div>
+
+                </div>
+
+                <div className="reaction-box">
+
+                  <div className="reaction-heading">
+                    <UserRound size={19} />
+                    <strong>AI Citizen Reaction (Simulated)</strong>
+                  </div>
+
+                  {loadingProfile ? (
+                    <p>Loading AI citizen reaction...</p>
+                  ) : selectedCitizen.reaction && typeof selectedCitizen.reaction === "object" ? (
+                    <>
+                      <p>{selectedCitizen.reaction.reaction_en || selectedCitizen.reaction.reaction}</p>
+                      {selectedCitizen.reaction.reaction_ur && (
+                        <p className="urdu-text" dir="rtl">
+                          {selectedCitizen.reaction.reaction_ur}
+                        </p>
+                      )}
+                      <span>
+                        Sentiment: {selectedCitizen.reaction.sentiment || "neutral"} · Source:{" "}
+                        {selectedCitizen.reaction.decision_source || "ai_agent"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        {selectedCitizen.reaction_error ||
+                          (typeof selectedCitizen.reaction === "string"
+                            ? selectedCitizen.reaction
+                            : "Apply a bus fare policy above (e.g. Rs. 50 → Rs. 55) or ask this citizen a question below to generate an AI reaction.")}
+                      </p>
+                      <span>Simulated citizen profile</span>
+                    </>
+                  )}
+
+                </div>
+
+                {/* LIVE BILINGUAL AI CITIZEN CHAT */}
+                <div className="citizen-chat-box">
+                  <div className="reaction-heading">
+                    <Sparkles size={18} />
+                    <strong>Ask {selectedCitizen.name} (Live English + Urdu AI Chat)</strong>
+                  </div>
+
+                  {(chatHistoryByCitizen[selectedCitizen.citizen_id] || []).length > 0 && (
+                    <div className="chat-messages">
+                      {(chatHistoryByCitizen[selectedCitizen.citizen_id] || []).map((turn, idx) => (
+                        <div key={idx} className="chat-turn">
+                          <div className="chat-user">
+                            <strong>You:</strong> {turn.user}
+                          </div>
+                          <div className="chat-agent">
+                            <p>{turn.reply_en}</p>
+                            {turn.reply_ur && (
+                              <p className="urdu-text" dir="rtl">
+                                {turn.reply_ur}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form className="chat-form" onSubmit={handleSendChat}>
+                    <input
+                      type="text"
+                      placeholder={`Ask ${selectedCitizen.name} how the bus fare affects their commute...`}
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      disabled={isChatLoading}
+                    />
+                    <button type="submit" className="apply-btn chat-send-btn" disabled={isChatLoading}>
+                      <Send size={15} />
+                      {isChatLoading ? "Sending..." : "Ask"}
+                    </button>
+                  </form>
+                </div>
+
+              </div>
+            )}
           </div>
         </section>
 
@@ -1614,12 +2122,34 @@ function App() {
           <div className="impact-panel">
 
             <div className="impact-summary">
-              <h3>Before vs After Policy</h3>
+              <h3>Before vs After Policy (Transport Mode Distribution)</h3>
 
               <p>
-                Illustrative transportation indicators based on the
-                applied bus fare.
+                {backendOnline
+                  ? `Live simulation results across ${simResults?.total_citizens ?? 200} synthetic citizens (Baseline Rs. ${baselineBusFare} vs Current Rs. ${appliedBusFare}, engine: ${simResults?.engine || "ml_models"}).`
+                  : "Illustrative transportation counts (start backend for live ML results)."}
               </p>
+
+              {simResults && (
+                <div className="impact-metrics-row">
+                  <div className="impact-mini-card">
+                    <span>Avg Daily Cost (Baseline)</span>
+                    <strong>
+                      Rs. {simResults.avg_daily_cost_baseline != null ? Number(simResults.avg_daily_cost_baseline).toFixed(2) : "—"}
+                    </strong>
+                  </div>
+                  <div className="impact-mini-card">
+                    <span>Avg Daily Cost (Current)</span>
+                    <strong>
+                      Rs. {simResults.avg_daily_cost_current != null ? Number(simResults.avg_daily_cost_current).toFixed(2) : "—"}
+                    </strong>
+                  </div>
+                  <div className="impact-mini-card">
+                    <span>Active Engine</span>
+                    <strong>{simResults.engine}</strong>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="chart-container">
@@ -1637,14 +2167,18 @@ function App() {
 
                   <Bar
                     dataKey="before"
-                    name="Before Policy"
+                    name={`Baseline (Rs. ${baselineBusFare})`}
                     fill="#9c8be8"
                     radius={[6, 6, 0, 0]}
                   />
 
                   <Bar
                     dataKey="after"
-                    name="After Policy"
+                    name={
+                      lastPolicyResponse?.status === "rejected"
+                        ? `Proposed Rs. ${lastPolicyResponse.new_fare} (Blocked by CSP)`
+                        : `Current (Rs. ${appliedBusFare})`
+                    }
                     fill="#f29a72"
                     radius={[6, 6, 0, 0]}
                   />
@@ -1656,22 +2190,129 @@ function App() {
             </div>
 
             <p className="chart-note">
-              These are sample frontend values, not actual machine-learning
-              predictions or citizen simulation results. Backend integration
-              will replace them with real simulation results.
+              All citizen profiles, ML predictions, and bilingual AI reactions are
+              synthetically simulated for controlled urban-policy experimentation.
             </p>
 
           </div>
+        </section>
+
+        {/* EXPERIMENT COMPARISON & SELF-IMPROVEMENT */}
+
+        <section className="content-section" id="experiments-section">
+
+          <div className="section-heading policy-section-heading">
+            <div>
+              <span className="section-eyebrow">
+                EXPERIMENTAL EVALUATION
+              </span>
+
+              <h2>Self-Improvement &amp; CSP Experiments</h2>
+
+              <p>
+                Compare Baseline Agent (Exp 1), Self-Improved Agent (Exp 2), and
+                CSP Safety Gate Disabled (Exp 3).
+              </p>
+            </div>
+
+            <div className="experiment-action-btns">
+              <button
+                type="button"
+                className="apply-btn"
+                onClick={handleRunImprovement}
+                disabled={!backendOnline || isRunningImprovement}
+              >
+                <Sparkles size={16} />
+                {isRunningImprovement ? "Running Loop..." : "Run Self-Improvement"}
+              </button>
+
+              <button
+                type="button"
+                className="reset-btn"
+                onClick={handleRunCspExperiment}
+                disabled={!backendOnline || isRunningCspExp}
+              >
+                <FlaskConical size={16} />
+                {isRunningCspExp ? "Running CSP..." : "Run CSP ON vs OFF"}
+              </button>
+            </div>
+          </div>
+
+          <div className="experiment-grid">
+            {experimentCards.length > 0 ? (
+              experimentCards.map((card) => (
+                <div key={card.id} className={`experiment-card exp-${card.tone}`}>
+                  <div className="experiment-card-top">
+                    <h4>{card.title}</h4>
+                    <span className="exp-badge">{card.badge}</span>
+                  </div>
+                  <div className="experiment-stats">
+                    <div>
+                      <span>Utility Score</span>
+                      <strong>{card.utility}</strong>
+                    </div>
+                    <div>
+                      <span>CSP Violations</span>
+                      <strong>{card.violations}</strong>
+                    </div>
+                    <div>
+                      <span>Avg Daily Cost</span>
+                      <strong>
+                        {typeof card.avgDaily === "number" ? `Rs. ${card.avgDaily.toFixed(2)}` : card.avgDaily}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Budget Exceeded</span>
+                      <strong>{card.budgetExceeded}</strong>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="chart-note">
+                Experiment files will appear here once loaded from the backend (`/api/experiment/compare`).
+              </p>
+            )}
+          </div>
+
+          {improvementResult && (
+            <div className="csp-feedback-box csp-applied" style={{ marginTop: 16 }}>
+              <div className="csp-feedback-header">
+                <Sparkles size={17} />
+                <strong>Latest Self-Improvement Run:</strong>
+                <span>{improvementResult.selection_reason}</span>
+              </div>
+            </div>
+          )}
+
+          {cspExperimentResult?.summary?.differences && (
+            <div className="csp-feedback-box csp-rejected" style={{ marginTop: 16 }}>
+              <div className="csp-feedback-header">
+                <FlaskConical size={17} />
+                <strong>CSP ON vs CSP OFF Summary ({cspExperimentResult.summary.engine}):</strong>
+              </div>
+              <ul className="csp-detail-list">
+                {cspExperimentResult.summary.differences.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
         </section>
 
         {/* FOOTER */}
 
         <footer className="footer">
           <p>
-            Policy City © 2026 · AI-Based Urban Policy Simulation
+            The Policy City © 2026 · 3D AI-Based Urban Policy Simulation (Synthetic Data)
           </p>
 
-          <span>Frontend Demonstration</span>
+          <span>
+            {backendOnline
+              ? "Connected: FastAPI + Scikit-learn ML + AI Agents + CSP Gate"
+              : "Offline Demo Mode"}
+          </span>
         </footer>
 
       </main>
