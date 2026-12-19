@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "random_state": 42,
+  "classification_features": [
+    "occupation",
+    "personality",
+    "family_status",
+    "daily_routine",
+    "transport",
+    "preferred_transport",
+    "age",
+    "monthly_income",
+    "daily_budget",
+    "commute_distance_km",
+    "commute_days_per_month",
+    "policy_bus_fare",
+    "accessibility_need"
+  ],
+  "regression_features": [
+    "occupation",
+    "personality",
+    "family_status",
+    "daily_routine",
+    "transport",
+    "preferred_transport",
+    "transport_choice_after_policy",
+    "age",
+    "monthly_income",
+    "daily_budget",
+    "commute_distance_km",
+    "commute_days_per_month",
+    "policy_bus_fare",
+    "accessibility_need"
+  ],
+  "clustering_features": [
+    "monthly_income",
+    "daily_budget",
+    "commute_distance_km",
+    "age",
+    "occupation",
+    "transport",
+    "personality"
+  ],
+  "artifacts": [
+    "clustering.pkl",
+    "classifier.pkl",
+    "regressor.pkl"
+  ]
+}
