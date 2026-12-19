@@ -664,6 +664,24 @@ function RickshawVehicle({ startX, lane, speed }) {
    ANIMATED 3D WALKING CITIZENS WITH ON-MAP REACTIONS
 ===================================================== */
 
+const EXPRESSION_META = {
+  most_angry: { label: "Most Angry", cls: "mood-most-angry" },
+  concerned_review: { label: "Concerned · Review", cls: "mood-concerned" },
+  unbothered: { label: "Unbothered", cls: "mood-unbothered" },
+  overjoyed: { label: "Overjoyed", cls: "mood-overjoyed" },
+  pleased: { label: "Pleased", cls: "mood-positive" },
+  appreciative: { label: "Appreciative", cls: "mood-appreciative" },
+  neutral: { label: "Neutral", cls: "mood-neutral" }
+};
+
+function getExpressionMeta(reactionData, fallbackSentiment = "neutral") {
+  const expr = reactionData?.expression;
+  if (expr && EXPRESSION_META[expr]) return EXPRESSION_META[expr];
+  if (fallbackSentiment === "positive") return EXPRESSION_META.pleased;
+  if (fallbackSentiment === "negative") return EXPRESSION_META.most_angry;
+  return EXPRESSION_META.neutral;
+}
+
 function CitizenAvatar3D({
   actor,
   isSelected,
@@ -803,42 +821,42 @@ function CitizenAvatar3D({
       </mesh>
 
       {/* Floating On-Map Reaction Speech Bubble */}
-      {showReaction && reactionData && (
-        <Html position={[0, 3.1, 0]} center distanceFactor={44} zIndexRange={[20, 0]}>
-          <div
-            className={`map-reaction-bubble bubble-${sentiment} ${isSelected ? "bubble-selected" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(actor.citizen);
-            }}
-          >
-            <div className="bubble-header">
-              <strong>{actor.citizen.name}</strong>
-              <span className="bubble-mode" style={{ background: bodyColor }}>
-                {actor.fromMode && actor.fromMode !== actor.mode
-                  ? `${actor.fromMode} → ${actor.mode}`
-                  : actor.mode}
-              </span>
+      {showReaction && reactionData && (() => {
+        const exprMeta = getExpressionMeta(reactionData, sentiment);
+        const incK = Math.round(Number(actor.citizen.monthly_income || 0) / 1000);
+        return (
+          <Html position={[0, 3.1, 0]} center distanceFactor={44} zIndexRange={[20, 0]}>
+            <div
+              className={`map-reaction-bubble bubble-${reactionData.expression || sentiment} ${isSelected ? "bubble-selected" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(actor.citizen);
+              }}
+            >
+              <div className="bubble-header">
+                <strong>{actor.citizen.name}</strong>
+                <span className="bubble-mode" style={{ background: bodyColor }}>
+                  {actor.fromMode && actor.fromMode !== actor.mode
+                    ? `${actor.fromMode} → ${actor.mode}`
+                    : actor.mode}
+                </span>
+              </div>
+              <div className="bubble-occ">
+                {actor.citizen.occupation} · Rs. {incK}k/mo ·{" "}
+                <span className={`mood-pill ${exprMeta.cls}`}>
+                  {exprMeta.label}
+                </span>
+              </div>
+              <p className="bubble-en">{reactionData.en}</p>
+              {reactionData.ur && (
+                <p className="bubble-ur" dir="rtl">
+                  {reactionData.ur}
+                </p>
+              )}
             </div>
-            <div className="bubble-occ">
-              {actor.citizen.occupation} ·{" "}
-              <span className={`mood-pill mood-${sentiment}`}>
-                {sentiment === "positive"
-                  ? "Happy"
-                  : sentiment === "negative"
-                    ? "Angry"
-                    : "Neutral"}
-              </span>
-            </div>
-            <p className="bubble-en">{reactionData.en}</p>
-            {reactionData.ur && (
-              <p className="bubble-ur" dir="rtl">
-                {reactionData.ur}
-              </p>
-            )}
-          </div>
-        </Html>
-      )}
+          </Html>
+        );
+      })()}
     </group>
   );
 }
@@ -1538,7 +1556,9 @@ function App() {
           [cid]: {
             en: profile.reaction.reaction_en || profile.reaction.reaction,
             ur: profile.reaction.reaction_ur || "",
-            sentiment: profile.reaction.sentiment || "neutral"
+            sentiment: profile.reaction.sentiment || "neutral",
+            expression: profile.reaction.expression || "neutral",
+            income_tier: profile.reaction.income_tier || "middle_income"
           }
         }));
       }
@@ -1549,28 +1569,40 @@ function App() {
     }
   };
 
-  // Populate live bilingual 3D map reaction bubbles for 4 featured citizens after a policy event
+  // Populate live 3D map bubbles covering ALL 4 wealth tiers:
+  // 1 Student, 1 Low-Income, 1 Middle-Income (review/suggestion), 1 High-Income (unbothered)
   const refreshMapReactionsForPolicy = async (citizenList, policyRes, oldFare, newFare) => {
+    const switchedIds = new Set((policyRes?.citizen_changes || []).map((ch) => ch.citizen_id));
     const chosen = [];
     const seen = new Set();
-    const pick = (c) => {
-      if (!c || seen.has(c.citizen_id) || chosen.length >= 4) return;
-      seen.add(c.citizen_id);
-      chosen.push(c);
+    const pickFirst = (predicate) => {
+      const switchedMatch = citizenList.find(
+        (c) => !seen.has(c.citizen_id) && switchedIds.has(c.citizen_id) && predicate(c)
+      );
+      const anyMatch =
+        switchedMatch || citizenList.find((c) => !seen.has(c.citizen_id) && predicate(c));
+      if (anyMatch && chosen.length < 4) {
+        seen.add(anyMatch.citizen_id);
+        chosen.push(anyMatch);
+      }
     };
 
-    // Prioritize switched citizens first, then diverse Bus/Walking occupations
-    for (const ch of policyRes?.citizen_changes || []) {
-      pick(citizenList.find((c) => c.citizen_id === ch.citizen_id));
-    }
-    for (const occ of ["Student", "Teacher", "Office Worker", "Driver"]) {
-      pick(
-        citizenList.find((c) => c.occupation === occ && c.transport === "Bus") ||
-          citizenList.find((c) => c.occupation === occ)
-      );
-    }
-    citizenList.slice(0, 4).forEach(pick);
+    // 1. Student (most angry on hike / overjoyed on relief)
+    pickFirst((c) => String(c.occupation).toLowerCase() === "student");
+    // 2. Low-Income non-student (<= Rs. 25,000/mo — most angry on hike)
+    pickFirst((c) => String(c.occupation).toLowerCase() !== "student" && Number(c.monthly_income) <= 25000);
+    // 3. Middle-Income (Rs. 25,001–65,000/mo — concerned review & suggestions)
+    pickFirst((c) => Number(c.monthly_income) > 25000 && Number(c.monthly_income) <= 65000);
+    // 4. High-Income / Wealthy (> Rs. 65,000/mo — least bothered, calm expression)
+    pickFirst((c) => Number(c.monthly_income) > 65000);
+    citizenList.slice(0, 4).forEach((c) => {
+      if (!seen.has(c.citizen_id) && chosen.length < 4) {
+        seen.add(c.citizen_id);
+        chosen.push(c);
+      }
+    });
 
+    const policyLabel = policyRes?.policy || "Public Bus Fare";
     const nextReactions = {};
     await Promise.all(
       chosen.map(async (c) => {
@@ -1581,7 +1613,9 @@ function App() {
               nextReactions[c.citizen_id] = {
                 en: prof.reaction.reaction_en || prof.reaction.reaction,
                 ur: prof.reaction.reaction_ur || "",
-                sentiment: prof.reaction.sentiment || "neutral"
+                sentiment: prof.reaction.sentiment || "neutral",
+                expression: prof.reaction.expression || "neutral",
+                income_tier: prof.reaction.income_tier || "middle_income"
               };
               return;
             }
@@ -1589,27 +1623,25 @@ function App() {
           // When CSP blocked the policy (or before a policy commits), ask the live citizen agent directly!
           const prompt =
             policyRes?.status === "rejected"
-              ? `The city proposed raising bus fare from Rs. ${oldFare} to Rs. ${newFare} (blocked by CSP fairness gate). How do you react?`
+              ? `The city proposed raising ${policyLabel} from ${oldFare} to ${newFare} (blocked by CSP fairness gate). How do you react?`
               : newFare < oldFare
-                ? `Great news: the city decreased bus fare from Rs. ${oldFare} to Rs. ${newFare}. How happy are you?`
-                : `The bus fare increased from Rs. ${oldFare} to Rs. ${newFare}. How does this affect your commute?`;
+                ? `Great news: the city lowered ${policyLabel} from ${oldFare} to ${newFare}. How do you feel?`
+                : `The city increased ${policyLabel} from ${oldFare} to ${newFare}. What is your reaction?`;
           const chatRes = await chatWithCitizen(c.citizen_id, prompt, []);
           nextReactions[c.citizen_id] = {
             en: chatRes.details?.reply_en || chatRes.reply,
             ur: chatRes.details?.reply_ur || "",
-            sentiment:
-              policyRes?.status === "rejected" || newFare > oldFare
-                ? "negative"
-                : newFare < oldFare
-                  ? "positive"
-                  : chatRes.details?.sentiment || "neutral"
+            sentiment: chatRes.details?.sentiment || "neutral",
+            expression: chatRes.details?.expression || "neutral",
+            income_tier: chatRes.details?.income_tier || "middle_income"
           };
         } catch {
-          // Safe fallback message if offline
           nextReactions[c.citizen_id] = {
-            en: `[Simulated] Bus fare Rs. ${oldFare} → Rs. ${newFare} affects my daily ${c.transport} budget.`,
-            ur: `[نقلی ردعمل] بس کرایہ ${oldFare} سے ${newFare} روپے ہونے سے میرے روزانہ سفر پر اثر پڑے گا۔`,
-            sentiment: newFare > oldFare ? "negative" : "positive"
+            en: `[Simulated] ${policyLabel} (${oldFare} → ${newFare}) affects my ${c.transport} commute.`,
+            ur: `[نقلی ردعمل] '${policyLabel}' (${oldFare} سے ${newFare}) میرے سفر پر اثر انداز ہے۔`,
+            sentiment: newFare > oldFare ? "negative" : "positive",
+            expression: newFare > oldFare ? "most_angry" : "pleased",
+            income_tier: "middle_income"
           };
         }
       })
@@ -3345,7 +3377,11 @@ function App() {
                         </p>
                       )}
                       <span>
-                        Sentiment: {selectedCitizen.reaction.sentiment || "neutral"} · Source:{" "}
+                        Expression:{" "}
+                        <strong>
+                          {getExpressionMeta(selectedCitizen.reaction, selectedCitizen.reaction.sentiment).label}
+                        </strong>{" "}
+                        · Tier: {String(selectedCitizen.reaction.income_tier || "resident").replace("_", " ")} · Source:{" "}
                         {selectedCitizen.reaction.decision_source || "ai_agent"}
                       </span>
                     </>

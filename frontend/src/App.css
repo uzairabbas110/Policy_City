@@ -2364,3 +2364,55 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* 4-Tier Socioeconomic Expression Badges & Map Bubble Borders */
+.bubble-most_angry {
+  border-color: #B83B28 !important;
+  background: rgba(254, 242, 240, 0.98) !important;
+}
+
+.bubble-concerned_review {
+  border-color: #C96F4F !important;
+  background: rgba(253, 248, 241, 0.98) !important;
+}
+
+.bubble-unbothered {
+  border-color: #B8A286 !important;
+  background: rgba(248, 246, 238, 0.97) !important;
+}
+
+.bubble-overjoyed {
+  border-color: #3E6B42 !important;
+  background: rgba(240, 249, 240, 0.98) !important;
+}
+
+.bubble-pleased,
+.bubble-appreciative {
+  border-color: #6B7F5B !important;
+  background: rgba(245, 248, 242, 0.98) !important;
+}
+
+.mood-most-angry {
+  background: #FDE2DC;
+  color: #9A2B1C;
+}
+
+.mood-concerned {
+  background: #F9E7D8;
+  color: #9A4A24;
+}
+
+.mood-unbothered {
+  background: #EDE6D8;
+  color: #465347;
+}
+
+.mood-overjoyed {
+  background: #D9F0DC;
+  color: #1F5127;
+}
+
+.mood-appreciative {
+  background: #E9F0E3;
+  color: #3F5733;
+}

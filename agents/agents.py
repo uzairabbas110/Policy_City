@@ -21,7 +21,13 @@ from types import ModuleType
 from typing import Any, Optional
 
 from agents.citizen_memory import CitizenMemoryStore
-from agents.llm_client import CANONICAL_MODES, LLMClient, LLMConfig
+from agents.llm_client import (
+    CANONICAL_MODES,
+    LLMClient,
+    LLMConfig,
+    build_tiered_bilingual_reaction,
+    classify_socioeconomic_tier,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKSPACE_DIR = ROOT / "workspace"
@@ -725,6 +731,8 @@ class CitizenAgentEngine:
             "reply_en": reply["reply_en"],
             "reply_ur": reply["reply_ur"],
             "sentiment": reply["sentiment"],
+            "expression": reply.get("expression", "neutral"),
+            "income_tier": reply.get("income_tier", classify_socioeconomic_tier(citizen)),
             "simulated": True,
             "provider": reply.get("provider", self.llm_client.config.provider),
         }
@@ -766,78 +774,39 @@ def react(
     policy_name = str(pol.get("policy", pol.get("policy_type", "bus_fare")))
     fairness = pol.get("fairness") if isinstance(pol.get("fairness"), dict) else {}
 
-    # Custom user-created policy reaction (bilingual EN + UR, sentiment-accurate)
+    # Custom user-created policy reaction (4-tier socioeconomic EN + UR)
     if policy_name != "bus_fare" or fairness.get("custom_policy"):
         old_val = float(pol.get("old_fare", 0.0))
         new_val = float(pol.get("new_fare", 0.0))
-        category = str(fairness.get("category", "Urban Policy"))
         mood = str(fairness.get("sentiment", "positive" if new_val <= old_val else "negative"))
-        occ = str(norm_citizen.get("occupation", "Citizen"))
         cur_mode = str(outcome.get("current_transport", norm_citizen.get("transport", "Bus")))
         change = outcome.get("change") if isinstance(outcome.get("change"), dict) else None
-        from_mode = change.get("from_mode") if change else None
+        from_mode = str(change.get("from_mode") if change else outcome.get("baseline_transport", cur_mode))
+        cost_val = float(outcome.get("daily_transport_cost") or 0.0)
 
-        if mood == "positive":
-            if from_mode and from_mode != cur_mode:
-                en = (
-                    f"[Simulated AI] I'm really happy with '{policy_name}' ({old_val:g} → {new_val:g})! "
-                    f"As a {occ}, this {category.lower()} improvement let me switch from {from_mode} to {cur_mode}."
-                )
-                ur = (
-                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے بہت خوش ہوں! "
-                    f"بطور {occ} اس مثبت تبدیلی کی بدولت میں نے {from_mode} چھوڑ کر {cur_mode} اختیار کر لیا ہے۔"
-                )
-            else:
-                en = (
-                    f"[Simulated AI] Great initiative! '{policy_name}' ({old_val:g} → {new_val:g}) is a welcome "
-                    f"{category.lower()} relief for a {occ} commuting via {cur_mode}."
-                )
-                ur = (
-                    f"[نقلی اے آئی ردعمل] بہترین اقدام! '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) "
-                    f"بطور {occ} میرے {cur_mode} کے سفر کے لیے خوش آئند ریلیف ہے۔"
-                )
-            sentiment = "positive"
-        elif mood == "negative":
-            if from_mode and from_mode != cur_mode:
-                en = (
-                    f"[Simulated AI] I am angry about '{policy_name}' ({old_val:g} → {new_val:g})! "
-                    f"As a {occ}, the extra burden forced me to drop {from_mode} and switch to {cur_mode}."
-                )
-                ur = (
-                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے سخت ناراض ہوں! "
-                    f"بطور {occ} بڑھتے بوجھ کی وجہ سے مجھے مجبوراً {from_mode} چھوڑ کر {cur_mode} اپنانا پڑا۔"
-                )
-            else:
-                en = (
-                    f"[Simulated AI] I'm frustrated with '{policy_name}' ({old_val:g} → {new_val:g})—as a {occ}, "
-                    f"this {category.lower()} policy puts unfair pressure on my daily budget."
-                )
-                ur = (
-                    f"[نقلی اے آئی ردعمل] میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) سے پریشان ہوں—بطور "
-                    f"{occ} اس سے میرے روزانہ بجٹ پر غیر منصفانہ بوجھ پڑ رہا ہے۔"
-                )
-            sentiment = "negative"
-        else:
-            en = (
-                f"[Simulated AI] As a {occ}, I'm monitoring '{policy_name}' ({old_val:g} → {new_val:g}) "
-                f"while continuing my daily {cur_mode} commute."
-            )
-            ur = (
-                f"[نقلی اے آئی ردعمل] بطور {occ} میں '{policy_name}' پالیسی ({old_val:g} سے {new_val:g}) کا "
-                f"جائزہ لے رہا ہوں اور اپنا {cur_mode} کا سفر جاری رکھے ہوئے ہوں۔"
-            )
-            sentiment = "neutral"
-
+        tiered = build_tiered_bilingual_reaction(
+            citizen=norm_citizen,
+            policy_label=policy_name,
+            old_val=old_val,
+            new_val=new_val,
+            old_mode=from_mode,
+            new_mode=cur_mode,
+            new_daily_cost=cost_val,
+            is_favorable=(mood == "positive"),
+            is_unfavorable=(mood == "negative"),
+        )
         return {
-            "reaction": f"{en}\n{ur}",
-            "reaction_en": en,
-            "reaction_ur": ur,
-            "sentiment": sentiment,
+            "reaction": f"{tiered['reaction_en']}\n{tiered['reaction_ur']}",
+            "reaction_en": tiered["reaction_en"],
+            "reaction_ur": tiered["reaction_ur"],
+            "sentiment": tiered["sentiment"],
+            "expression": tiered["expression"],
+            "income_tier": tiered["income_tier"],
             "new_transport": cur_mode,
             "recommended_transport": cur_mode,
             "daily_cost": outcome.get("daily_transport_cost"),
-            "budget_exceeded": sentiment == "negative",
-            "reasoning_tags": ["custom_policy", category.lower(), sentiment],
+            "budget_exceeded": tiered["expression"] == "most_angry",
+            "reasoning_tags": tiered["tags"],
             "decision_source": "llm_mock",
             "simulated": True,
         }
@@ -863,12 +832,24 @@ def react(
         hero_citizen_ids=[int(norm_citizen["citizen_id"])],
     )
     decision = sim["decisions"][0]
+    tier = classify_socioeconomic_tier(norm_citizen)
+    is_hike = new_fare > old_fare
+    is_cut = new_fare < old_fare
+    if is_cut:
+        expr = "overjoyed" if tier in ("student", "low_income") else ("pleased" if tier == "middle_income" else "appreciative")
+    elif is_hike:
+        expr = "most_angry" if tier in ("student", "low_income") else ("concerned_review" if tier == "middle_income" else "unbothered")
+    else:
+        expr = "neutral"
+
     reaction_text = f"{decision['reaction_en']}\n{decision['reaction_ur']}"
     return {
         "reaction": reaction_text,
         "reaction_en": decision["reaction_en"],
         "reaction_ur": decision["reaction_ur"],
         "sentiment": decision["sentiment"],
+        "expression": expr,
+        "income_tier": tier,
         "new_transport": outcome.get("current_transport", decision["new_transport"]),
         "recommended_transport": decision["new_transport"],
         "daily_cost": outcome.get("daily_transport_cost", decision["new_daily_cost"]),
