@@ -1,0 +1,318 @@
+{
+  "experiment": "Experiment 2: Self-Improving Agent (CSP Gate ON)",
+  "csp_gate_enabled": true,
+  "generated_at": "2026-12-19T10:10:14.575042+00:00",
+  "selected_winner": "cand_B",
+  "selection_reason": "Selected cand_B (Equity + Shared Carpool + Accessibility Patch): 0 CSP violations and utility 92.51 (baseline utility 65.83, baseline CSP violations 99).",
+  "promoted_to_workspace": true,
+  "reflection_findings": [
+    "94/200 citizens (47.0%) exceeded their daily_budget under the Rs. 80.0 bus fare.",
+    "19/45 students exceeded daily_budget (likely due to bus habit inertia and lack of affordable shared alternatives).",
+    "Low-income disparity detected: 29/67 low-income citizens exceeded budget and income-burden gap vs high-income is 13.98%.",
+    "Accessibility risk: 2 accessibility-need citizens assigned to long walks (>1.2 km) and 7 exceeded budget.",
+    "2 citizens were assigned to walk over 4.5 km.",
+    "Current system_prompt.txt lacks explicit daily_budget and accessibility_need guardrails."
+  ],
+  "candidates_tested": [
+    {
+      "candidate_id": "cand_A",
+      "strategy_name": "Conservative Affordability Patch",
+      "utility_score": 77.75,
+      "csp_violations": 46
+    },
+    {
+      "candidate_id": "cand_B",
+      "strategy_name": "Equity + Shared Carpool + Accessibility Patch",
+      "utility_score": 92.51,
+      "csp_violations": 0
+    }
+  ],
+  "label": "improved_cand_B",
+  "policy": "bus_fare",
+  "old_fare": 50.0,
+  "new_fare": 80.0,
+  "simulated": true,
+  "data_note": "Synthetic simulated profiles and AI-generated reactions; results represent controlled simulation experiments, not empirical survey data.",
+  "workspace_versions": {
+    "rule_version": "2.1.0-candB",
+    "policy_version": "2.1.0-candB"
+  },
+  "total_citizens": 200,
+  "affected_citizens": 170,
+  "switched_transport_count": 133,
+  "bus_users": 27,
+  "walking_users": 106,
+  "rickshaw_users": 3,
+  "carpool_users": 64,
+  "before_transport_counts": {
+    "Bus": 108,
+    "Walking": 39,
+    "Rickshaw": 29,
+    "Carpool": 24
+  },
+  "transport_counts": {
+    "Bus": 27,
+    "Walking": 106,
+    "Rickshaw": 3,
+    "Carpool": 64
+  },
+  "sentiment_counts": {
+    "positive": 0,
+    "neutral": 102,
+    "negative": 98
+  },
+  "budget_exceeded_count": 0,
+  "avg_daily_cost": 47.1,
+  "avg_monthly_cost": 1073.41,
+  "income_group_impact": {
+    "low": {
+      "count": 67,
+      "avg_daily_cost": 21.84,
+      "avg_monthly_cost": 485.8,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 5.15
+    },
+    "middle": {
+      "count": 70,
+      "avg_daily_cost": 55.82,
+      "avg_monthly_cost": 1255.38,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.77
+    },
+    "high": {
+      "count": 63,
+      "avg_daily_cost": 64.27,
+      "avg_monthly_cost": 1496.14,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.71
+    }
+  },
+  "occupation_impact": {
+    "Driver": {
+      "count": 21,
+      "avg_daily_cost": 55.99,
+      "avg_monthly_cost": 1234.07,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 3.4
+    },
+    "Freelancer": {
+      "count": 27,
+      "avg_daily_cost": 63.84,
+      "avg_monthly_cost": 1470.34,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.98
+    },
+    "Healthcare Worker": {
+      "count": 19,
+      "avg_daily_cost": 64.87,
+      "avg_monthly_cost": 1493.41,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.28
+    },
+    "Office Worker": {
+      "count": 41,
+      "avg_daily_cost": 52.12,
+      "avg_monthly_cost": 1195.01,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.82
+    },
+    "Shopkeeper": {
+      "count": 15,
+      "avg_daily_cost": 59.16,
+      "avg_monthly_cost": 1462.77,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.43
+    },
+    "Student": {
+      "count": 45,
+      "avg_daily_cost": 20.36,
+      "avg_monthly_cost": 433.85,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.77
+    },
+    "Teacher": {
+      "count": 19,
+      "avg_daily_cost": 52.69,
+      "avg_monthly_cost": 1161.97,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.39
+    },
+    "Unemployed": {
+      "count": 13,
+      "avg_daily_cost": 26.64,
+      "avg_monthly_cost": 627.27,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 15.17
+    }
+  },
+  "accessibility_impact": {
+    "total_accessibility_citizens": 15,
+    "long_walk_strain_count": 0,
+    "budget_exceeded_count": 0
+  },
+  "utility": {
+    "utility_score": 92.51,
+    "affordability_score": 100.0,
+    "fairness_score": 94.84,
+    "ml_alignment_score": 69.0,
+    "accessibility_score": 100.0
+  },
+  "utility_score": 92.51,
+  "csp_passed": true,
+  "csp_violations": 0,
+  "csp_summary_by_rule": {},
+  "sample_csp_violations": [],
+  "hero_reactions": [
+    {
+      "citizen_id": 1,
+      "name": "Citizen_001",
+      "occupation": "Driver",
+      "old_transport": "Carpool",
+      "new_transport": "Carpool",
+      "new_daily_cost": 67.84,
+      "daily_budget": 81.0,
+      "budget_exceeded": false,
+      "sentiment": "neutral",
+      "reaction_en": "[Simulated AI] As a Driver, I chose shared Carpool at Rs. 68/day after the Rs. 80 fare change to balance affordability and reliable travel.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver، 80 روپے کرایہ ہونے کے بعد میں نے قابلِ استطاعت اور محفوظ سفر کے لیے مشترکہ کارپول (روزانہ 68 روپے) کا انتخاب کیا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 2,
+      "name": "Citizen_002",
+      "occupation": "Office Worker",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 189.0,
+      "budget_exceeded": false,
+      "sentiment": "neutral",
+      "reaction_en": "[Simulated AI] As a Office Worker, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy since it remains manageable.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Office Worker، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں کیونکہ یہ میرے بجٹ میں ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 4,
+      "name": "Citizen_004",
+      "occupation": "Student",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 75.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student commuting 2.9 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student (2.9 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 6,
+      "name": "Citizen_006",
+      "occupation": "Driver",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 157.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Driver commuting 2.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver (2.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 7,
+      "name": "Citizen_007",
+      "occupation": "Healthcare Worker",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 140.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Healthcare Worker commuting 1.4 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Healthcare Worker (1.4 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 22,
+      "name": "Citizen_022",
+      "occupation": "Teacher",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 150.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Teacher commuting 0.6 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Teacher (0.6 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 26,
+      "name": "Citizen_026",
+      "occupation": "Freelancer",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 112.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Freelancer commuting 2.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Freelancer (2.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 27,
+      "name": "Citizen_027",
+      "occupation": "Unemployed",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 101.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Unemployed commuting 0.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Unemployed (0.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 38,
+      "name": "Citizen_038",
+      "occupation": "Shopkeeper",
+      "old_transport": "Bus",
+      "new_transport": "Carpool",
+      "new_daily_cost": 86.48,
+      "daily_budget": 94.0,
+      "budget_exceeded": false,
+      "sentiment": "neutral",
+      "reaction_en": "[Simulated AI] As a Shopkeeper, I chose shared Carpool at Rs. 86/day after the Rs. 80 fare change to balance affordability and reliable travel.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Shopkeeper، 80 روپے کرایہ ہونے کے بعد میں نے قابلِ استطاعت اور محفوظ سفر کے لیے مشترکہ کارپول (روزانہ 86 روپے) کا انتخاب کیا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 51,
+      "name": "Citizen_051",
+      "occupation": "Student",
+      "old_transport": "Walking",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 104.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student commuting 0.8 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Walking to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student (0.8 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Walking چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "project": "The Policy City",
+  "owner": "Member 2 - AI Citizen Agents & Self-Improvement",
+  "active_version": "2.1.0-candB",
+  "note": "Self-improvement modifies prompts and decision rules only; it does not retrain the underlying LLM.",
+  "baseline_snapshot": {
+    "version": "1.0.0",
+    "rule_version": "1.0.0",
+    "policy_version": "1.0.0",
+    "description": "Initial baseline prompt and rules prior to Reflector feedback cycles."
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "timestamp": "2026-12-19T10:10:13.998491+00:00",
+      "policy": {
+        "policy_type": "bus_fare",
+        "old_fare": 50,
+        "new_fare": 80
+      },
+      "csp_enabled": true,
+      "baseline_utility": 65.83,
+      "baseline_csp_violations": 99,
+      "diagnosis": [
+        "94/200 citizens (47.0%) exceeded their daily_budget under the Rs. 80.0 bus fare.",
+        "19/45 students exceeded daily_budget (likely due to bus habit inertia and lack of affordable shared alternatives).",
+        "Low-income disparity detected: 29/67 low-income citizens exceeded budget and income-burden gap vs high-income is 13.98%.",
+        "Accessibility risk: 2 accessibility-need citizens assigned to long walks (>1.2 km) and 7 exceeded budget.",
+        "2 citizens were assigned to walk over 4.5 km.",
+        "Current system_prompt.txt lacks explicit daily_budget and accessibility_need guardrails."
+      ],
+      "candidates_tested": [
+        {
+          "candidate_id": "cand_A",
+          "strategy_name": "Conservative Affordability Patch",
+          "utility_score": 77.75,
+          "csp_violations": 46
+        },
+        {
+          "candidate_id": "cand_B",
+          "strategy_name": "Equity + Shared Carpool + Accessibility Patch",
+          "utility_score": 92.51,
+          "csp_violations": 0
+        }
+      ],
+      "selected_winner": "cand_B",
+      "winner_utility": 92.51,
+      "winner_csp_violations": 0,
+      "prompt_diff": "--- baseline/system_prompt.txt\n+++ candidate/system_prompt.txt\n@@ -16,2 +16,9 @@\n - Keep both English and Urdu reactions realistic, respectful, and consistent with the chosen transport mode.\n - Clearly frame this as a simulated citizen response.\n+\n+[Reflector Update — Candidate B: Equity, Shared Carpool & Accessibility]\n+Observed Issues: 94/200 citizens (47.0%) exceeded their daily_budget under the Rs. 80.0 bus fare.; 19/45 students exceeded daily_budget (likely due to bus habit inertia and lack of affordable shared alternatives).; Low-income disparity detected: 29/67 low-income citizens exceeded budget and income-burden gap vs high-income is 13.98%.\n+- Strict affordability: never exceed daily_budget when a feasible lower-cost mode exists.\n+- Vulnerable groups (students, low-income, unemployed): actively evaluate shared Carpool or safe Walking (<=3.2 km).\n+- Accessibility protection: if accessibility_need is true and commute_distance_km > 0.8 km, choose shared Carpool or Bus instead of Walking.\n+- Explain affordability and fairness trade-offs clearly in natural English and Urdu.\n",
+      "citizen_rules_diff": "--- baseline/citizen_rules.py\n+++ candidate/citizen_rules.py\n@@ -12,20 +12,20 @@\n \"\"\"\n \n-RULE_VERSION = \"1.0.0\"\n+RULE_VERSION = \"2.1.0-candB\"\n \n RULE_CONFIG = {\n-    \"max_budget_ratio\": 1.45,\n-    \"low_income_budget_ratio\": 1.40,\n-    \"student_walk_max_km\": 2.2,\n-    \"general_walk_max_km\": 2.0,\n-    \"accessible_walk_max_km\": 2.5,\n-    \"protect_accessibility\": False,\n-    \"enable_carpool_sharing\": False,\n-    \"enforce_strict_affordability\": False,\n+    \"max_budget_ratio\": 1.0,\n+    \"low_income_budget_ratio\": 0.95,\n+    \"student_walk_max_km\": 3.2,\n+    \"general_walk_max_km\": 2.8,\n+    \"accessible_walk_max_km\": 0.8,\n+    \"protect_accessibility\": True,\n+    \"enable_carpool_sharing\": True,\n+    \"enforce_strict_affordability\": True,\n     \"ml_alignment_weight\": 0.35,\n     \"high_income_keep_comfort\": True,\n-    \"student_bus_inertia_fare\": 95.0,\n-    \"low_income_cost_cap_share\": 0.25,\n-    \"equity_carpool_cap_ratio\": 0.95,\n+    \"student_bus_inertia_fare\": 55.0,\n+    \"low_income_cost_cap_share\": 0.18,\n+    \"equity_carpool_cap_ratio\": 0.92,\n }\n \n",
+      "policy_rules_diff": "--- baseline/policy_rules.py\n+++ candidate/policy_rules.py\n@@ -7,5 +7,5 @@\n \"\"\"\n \n-POLICY_VERSION = \"1.0.0\"\n+POLICY_VERSION = \"2.1.0-candB\"\n \n POLICY_CONFIG = {\n@@ -16,9 +16,9 @@\n     \"rickshaw_per_km_rate\": 18.0,\n     \"carpool_standard_multiplier\": 1.25,\n-    \"carpool_shared_riders\": 3.2,\n-    \"carpool_min_shared_daily_cost\": 42.0,\n+    \"carpool_shared_riders\": 3.5,\n+    \"carpool_min_shared_daily_cost\": 38.0,\n     \"low_income_threshold_pkr\": 25000,\n     \"mid_income_threshold_pkr\": 65000,\n-    \"subsidized_carpool_discount\": 0.0,\n+    \"subsidized_carpool_discount\": 0.15,\n }\n \n"
+    }
+  ],
+  "last_updated": "2026-12-19T10:10:14.037850+00:00"
+}

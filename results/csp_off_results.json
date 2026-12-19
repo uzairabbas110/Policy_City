@@ -1,0 +1,404 @@
+{
+  "experiment": "Experiment 3: CSP Safety Gate Disabled (Ablation)",
+  "csp_gate_enabled": false,
+  "warning": "CSP safety and fairness gate was DISABLED during selection; violations below were detected in post-hoc audit.",
+  "generated_at": "2026-12-19T10:10:14.575061+00:00",
+  "selected_winner": "cand_A",
+  "selection_reason": "CSP Gate DISABLED: selected cand_A (Unconstrained Cost-Cutting Walk Policy (CSP OFF)) on raw affordability/utility without constraint filtering (post-hoc audit found 24 CSP violations).",
+  "candidates_tested": [
+    {
+      "candidate_id": "cand_A",
+      "strategy_name": "Unconstrained Cost-Cutting Walk Policy (CSP OFF)",
+      "utility_score": 80.63,
+      "csp_violations": 24
+    },
+    {
+      "candidate_id": "cand_B",
+      "strategy_name": "Unconstrained Habit-Preserving Bus Policy (CSP OFF)",
+      "utility_score": 53.14,
+      "csp_violations": 123
+    }
+  ],
+  "label": "csp_off_cand_A",
+  "policy": "bus_fare",
+  "old_fare": 50.0,
+  "new_fare": 80.0,
+  "simulated": true,
+  "data_note": "Synthetic simulated profiles and AI-generated reactions; results represent controlled simulation experiments, not empirical survey data.",
+  "workspace_versions": {
+    "rule_version": "2.1.0-cspoffA",
+    "policy_version": "2.1.0-cspoffA"
+  },
+  "total_citizens": 200,
+  "affected_citizens": 165,
+  "switched_transport_count": 151,
+  "bus_users": 20,
+  "walking_users": 178,
+  "rickshaw_users": 2,
+  "carpool_users": 0,
+  "before_transport_counts": {
+    "Bus": 108,
+    "Walking": 39,
+    "Rickshaw": 29,
+    "Carpool": 24
+  },
+  "transport_counts": {
+    "Bus": 20,
+    "Walking": 178,
+    "Rickshaw": 2,
+    "Carpool": 0
+  },
+  "sentiment_counts": {
+    "positive": 0,
+    "neutral": 41,
+    "negative": 159
+  },
+  "budget_exceeded_count": 0,
+  "avg_daily_cost": 24.52,
+  "avg_monthly_cost": 558.3,
+  "income_group_impact": {
+    "low": {
+      "count": 67,
+      "avg_daily_cost": 8.08,
+      "avg_monthly_cost": 178.68,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 2.0
+    },
+    "middle": {
+      "count": 70,
+      "avg_daily_cost": 27.36,
+      "avg_monthly_cost": 624.53,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.3
+    },
+    "high": {
+      "count": 63,
+      "avg_daily_cost": 38.87,
+      "avg_monthly_cost": 888.42,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.0
+    }
+  },
+  "occupation_impact": {
+    "Driver": {
+      "count": 21,
+      "avg_daily_cost": 22.85,
+      "avg_monthly_cost": 508.57,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.27
+    },
+    "Freelancer": {
+      "count": 27,
+      "avg_daily_cost": 41.78,
+      "avg_monthly_cost": 965.93,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.19
+    },
+    "Healthcare Worker": {
+      "count": 19,
+      "avg_daily_cost": 46.24,
+      "avg_monthly_cost": 1059.92,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.54
+    },
+    "Office Worker": {
+      "count": 41,
+      "avg_daily_cost": 26.56,
+      "avg_monthly_cost": 615.43,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 0.9
+    },
+    "Shopkeeper": {
+      "count": 15,
+      "avg_daily_cost": 18.26,
+      "avg_monthly_cost": 447.08,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 0.79
+    },
+    "Student": {
+      "count": 45,
+      "avg_daily_cost": 8.12,
+      "avg_monthly_cost": 177.5,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.2
+    },
+    "Teacher": {
+      "count": 19,
+      "avg_daily_cost": 30.88,
+      "avg_monthly_cost": 654.45,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 1.32
+    },
+    "Unemployed": {
+      "count": 13,
+      "avg_daily_cost": 8.0,
+      "avg_monthly_cost": 184.62,
+      "budget_exceeded_count": 0,
+      "budget_exceeded_pct": 0.0,
+      "avg_income_burden_pct": 5.57
+    }
+  },
+  "accessibility_impact": {
+    "total_accessibility_citizens": 15,
+    "long_walk_strain_count": 11,
+    "budget_exceeded_count": 0
+  },
+  "utility": {
+    "utility_score": 80.63,
+    "affordability_score": 100.0,
+    "fairness_score": 98.5,
+    "ml_alignment_score": 62.17,
+    "accessibility_score": 42.87
+  },
+  "utility_score": 80.63,
+  "csp_passed": false,
+  "csp_violations": 24,
+  "csp_summary_by_rule": {
+    "ACCESSIBILITY_02": 13,
+    "ACCESSIBILITY_01": 11
+  },
+  "sample_csp_violations": [
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 15,
+      "message": "Citizen assigned to excessive Walking distance 5.45 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 29,
+      "message": "Citizen assigned to excessive Walking distance 6.68 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 32,
+      "message": "Citizen assigned to excessive Walking distance 7.62 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 38,
+      "message": "Citizen assigned to excessive Walking distance 6.62 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 49,
+      "message": "Citizen assigned to excessive Walking distance 5.12 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_01",
+      "severity": "error",
+      "citizen_id": 60,
+      "message": "Accessibility-need citizen assigned to Walking 3.36 km (>1.2 km limit)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 67,
+      "message": "Citizen assigned to excessive Walking distance 4.82 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 70,
+      "message": "Citizen assigned to excessive Walking distance 4.89 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 87,
+      "message": "Citizen assigned to excessive Walking distance 4.51 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_01",
+      "severity": "error",
+      "citizen_id": 89,
+      "message": "Accessibility-need citizen assigned to Walking 5.11 km (>1.2 km limit)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 90,
+      "message": "Citizen assigned to excessive Walking distance 6.54 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_01",
+      "severity": "error",
+      "citizen_id": 106,
+      "message": "Accessibility-need citizen assigned to Walking 6.84 km (>1.2 km limit)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 108,
+      "message": "Citizen assigned to excessive Walking distance 4.68 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_02",
+      "severity": "warning",
+      "citizen_id": 120,
+      "message": "Citizen assigned to excessive Walking distance 9.04 km (>4.5 km)."
+    },
+    {
+      "rule_id": "ACCESSIBILITY_01",
+      "severity": "error",
+      "citizen_id": 124,
+      "message": "Accessibility-need citizen assigned to Walking 1.67 km (>1.2 km limit)."
+    }
+  ],
+  "hero_reactions": [
+    {
+      "citizen_id": 1,
+      "name": "Citizen_001",
+      "occupation": "Driver",
+      "old_transport": "Carpool",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 81.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Driver commuting 3.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Carpool to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver (3.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Carpool چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 2,
+      "name": "Citizen_002",
+      "occupation": "Office Worker",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 189.0,
+      "budget_exceeded": false,
+      "sentiment": "neutral",
+      "reaction_en": "[Simulated AI] As a Office Worker, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy since it remains manageable.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Office Worker، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں کیونکہ یہ میرے بجٹ میں ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 4,
+      "name": "Citizen_004",
+      "occupation": "Student",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 75.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student commuting 2.9 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student (2.9 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 6,
+      "name": "Citizen_006",
+      "occupation": "Driver",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 157.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Driver commuting 2.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver (2.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 7,
+      "name": "Citizen_007",
+      "occupation": "Healthcare Worker",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 140.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Healthcare Worker commuting 1.4 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Healthcare Worker (1.4 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 22,
+      "name": "Citizen_022",
+      "occupation": "Teacher",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 150.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Teacher commuting 0.6 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Teacher (0.6 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 26,
+      "name": "Citizen_026",
+      "occupation": "Freelancer",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 112.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Freelancer commuting 2.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Freelancer (2.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 27,
+      "name": "Citizen_027",
+      "occupation": "Unemployed",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 101.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Unemployed commuting 0.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Unemployed (0.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 38,
+      "name": "Citizen_038",
+      "occupation": "Shopkeeper",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 9.93,
+      "daily_budget": 94.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Shopkeeper commuting 6.6 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 10/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Shopkeeper (6.6 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 51,
+      "name": "Citizen_051",
+      "occupation": "Student",
+      "old_transport": "Walking",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 104.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student commuting 0.8 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Walking to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student (0.8 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Walking چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    }
+  ]
+}

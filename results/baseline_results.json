@@ -1,0 +1,389 @@
+{
+  "experiment": "Experiment 1: Baseline Agent (CSP Gate ON)",
+  "csp_gate_enabled": true,
+  "generated_at": "2026-12-19T10:10:14.575004+00:00",
+  "label": "baseline",
+  "policy": "bus_fare",
+  "old_fare": 50.0,
+  "new_fare": 80.0,
+  "simulated": true,
+  "data_note": "Synthetic simulated profiles and AI-generated reactions; results represent controlled simulation experiments, not empirical survey data.",
+  "workspace_versions": {
+    "rule_version": "1.0.0",
+    "policy_version": "1.0.0"
+  },
+  "total_citizens": 200,
+  "affected_citizens": 166,
+  "switched_transport_count": 83,
+  "bus_users": 121,
+  "walking_users": 74,
+  "rickshaw_users": 3,
+  "carpool_users": 2,
+  "before_transport_counts": {
+    "Bus": 108,
+    "Walking": 39,
+    "Rickshaw": 29,
+    "Carpool": 24
+  },
+  "transport_counts": {
+    "Bus": 121,
+    "Walking": 74,
+    "Rickshaw": 3,
+    "Carpool": 2
+  },
+  "sentiment_counts": {
+    "positive": 0,
+    "neutral": 70,
+    "negative": 130
+  },
+  "budget_exceeded_count": 94,
+  "avg_daily_cost": 104.07,
+  "avg_monthly_cost": 2341.84,
+  "income_group_impact": {
+    "low": {
+      "count": 67,
+      "avg_daily_cost": 73.55,
+      "avg_monthly_cost": 1678.04,
+      "budget_exceeded_count": 29,
+      "budget_exceeded_pct": 43.28,
+      "avg_income_burden_pct": 17.2
+    },
+    "middle": {
+      "count": 70,
+      "avg_daily_cost": 115.52,
+      "avg_monthly_cost": 2514.49,
+      "budget_exceeded_count": 33,
+      "budget_exceeded_pct": 47.14,
+      "avg_income_burden_pct": 5.58
+    },
+    "high": {
+      "count": 63,
+      "avg_daily_cost": 123.82,
+      "avg_monthly_cost": 2855.96,
+      "budget_exceeded_count": 32,
+      "budget_exceeded_pct": 50.79,
+      "avg_income_burden_pct": 3.22
+    }
+  },
+  "occupation_impact": {
+    "Driver": {
+      "count": 21,
+      "avg_daily_cost": 102.36,
+      "avg_monthly_cost": 2229.3,
+      "budget_exceeded_count": 10,
+      "budget_exceeded_pct": 47.62,
+      "avg_income_burden_pct": 6.74
+    },
+    "Freelancer": {
+      "count": 27,
+      "avg_daily_cost": 109.33,
+      "avg_monthly_cost": 2497.19,
+      "budget_exceeded_count": 11,
+      "budget_exceeded_pct": 40.74,
+      "avg_income_burden_pct": 3.14
+    },
+    "Healthcare Worker": {
+      "count": 19,
+      "avg_daily_cost": 136.0,
+      "avg_monthly_cost": 3025.68,
+      "budget_exceeded_count": 10,
+      "budget_exceeded_pct": 52.63,
+      "avg_income_burden_pct": 4.45
+    },
+    "Office Worker": {
+      "count": 41,
+      "avg_daily_cost": 130.13,
+      "avg_monthly_cost": 2909.67,
+      "budget_exceeded_count": 26,
+      "budget_exceeded_pct": 63.41,
+      "avg_income_burden_pct": 4.67
+    },
+    "Shopkeeper": {
+      "count": 15,
+      "avg_daily_cost": 101.87,
+      "avg_monthly_cost": 2376.53,
+      "budget_exceeded_count": 6,
+      "budget_exceeded_pct": 40.0,
+      "avg_income_burden_pct": 4.04
+    },
+    "Student": {
+      "count": 45,
+      "avg_daily_cost": 72.18,
+      "avg_monthly_cost": 1640.89,
+      "budget_exceeded_count": 19,
+      "budget_exceeded_pct": 42.22,
+      "avg_income_burden_pct": 12.19
+    },
+    "Teacher": {
+      "count": 19,
+      "avg_daily_cost": 106.21,
+      "avg_monthly_cost": 2327.82,
+      "budget_exceeded_count": 6,
+      "budget_exceeded_pct": 31.58,
+      "avg_income_burden_pct": 5.42
+    },
+    "Unemployed": {
+      "count": 13,
+      "avg_daily_cost": 76.91,
+      "avg_monthly_cost": 1817.58,
+      "budget_exceeded_count": 6,
+      "budget_exceeded_pct": 46.15,
+      "avg_income_burden_pct": 40.83
+    }
+  },
+  "accessibility_impact": {
+    "total_accessibility_citizens": 15,
+    "long_walk_strain_count": 2,
+    "budget_exceeded_count": 7
+  },
+  "utility": {
+    "utility_score": 65.83,
+    "affordability_score": 53.0,
+    "fairness_score": 46.89,
+    "ml_alignment_score": 85.8,
+    "accessibility_score": 91.97
+  },
+  "utility_score": 65.83,
+  "csp_passed": false,
+  "csp_violations": 99,
+  "csp_summary_by_rule": {
+    "AFFORDABILITY_01": 94,
+    "ACCESSIBILITY_02": 2,
+    "ACCESSIBILITY_01": 2,
+    "FAIRNESS_01": 1
+  },
+  "sample_csp_violations": [
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 1,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 81.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 4,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 75.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 6,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 157.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 7,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 140.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 10,
+      "message": "Daily cost Rs. 152.84 exceeds daily_budget Rs. 136.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 12,
+      "message": "Daily cost Rs. 143.84 exceeds daily_budget Rs. 135.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 14,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 141.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 15,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 127.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 17,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 128.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 18,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 159.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 20,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 134.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 22,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 150.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 23,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 89.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 24,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 107.00."
+    },
+    {
+      "rule_id": "AFFORDABILITY_01",
+      "severity": "error",
+      "citizen_id": 25,
+      "message": "Daily cost Rs. 160.00 exceeds daily_budget Rs. 78.00."
+    }
+  ],
+  "hero_reactions": [
+    {
+      "citizen_id": 1,
+      "name": "Citizen_001",
+      "occupation": "Driver",
+      "old_transport": "Carpool",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 81.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Driver, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 2,
+      "name": "Citizen_002",
+      "occupation": "Office Worker",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 189.0,
+      "budget_exceeded": false,
+      "sentiment": "neutral",
+      "reaction_en": "[Simulated AI] As a Office Worker, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy since it remains manageable.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Office Worker، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں کیونکہ یہ میرے بجٹ میں ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 4,
+      "name": "Citizen_004",
+      "occupation": "Student",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 75.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 6,
+      "name": "Citizen_006",
+      "occupation": "Driver",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 157.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Driver, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Driver، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 7,
+      "name": "Citizen_007",
+      "occupation": "Healthcare Worker",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 140.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Healthcare Worker, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Healthcare Worker، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 22,
+      "name": "Citizen_022",
+      "occupation": "Teacher",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 150.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Teacher, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Teacher، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 26,
+      "name": "Citizen_026",
+      "occupation": "Freelancer",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 112.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Freelancer, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Freelancer، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 27,
+      "name": "Citizen_027",
+      "occupation": "Unemployed",
+      "old_transport": "Bus",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 101.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Unemployed commuting 0.5 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Unemployed (0.5 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Bus چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 38,
+      "name": "Citizen_038",
+      "occupation": "Shopkeeper",
+      "old_transport": "Bus",
+      "new_transport": "Bus",
+      "new_daily_cost": 160.0,
+      "daily_budget": 94.0,
+      "budget_exceeded": true,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Shopkeeper, I am continuing with Bus at Rs. 160/day under the Rs. 80 fare policy despite exceeding my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Shopkeeper، 80 روپے کرایہ پالیسی کے تحت میں روزانہ 160 روپے میں بس کا استعمال جاری رکھے ہوئے ہوں حالانکہ یہ میرے روزانہ بجٹ سے زیادہ ہے۔",
+      "decision_source": "llm_mock"
+    },
+    {
+      "citizen_id": 51,
+      "name": "Citizen_051",
+      "occupation": "Student",
+      "old_transport": "Walking",
+      "new_transport": "Walking",
+      "new_daily_cost": 8.0,
+      "daily_budget": 104.0,
+      "budget_exceeded": false,
+      "sentiment": "negative",
+      "reaction_en": "[Simulated AI] As a Student commuting 0.8 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Walking to Walking (Rs. 8/day) to protect my daily budget.",
+      "reaction_ur": "[نقلی اے آئی ردعمل] بطور Student (0.8 کلومیٹر سفر)، بس کرایہ 50 سے 80 روپے ہونے پر مجھے اپنا بجٹ بچانے کے لیے Walking چھوڑ کر پیدل چلنا پڑ رہا ہے۔",
+      "decision_source": "llm_mock"
+    }
+  ]
+}

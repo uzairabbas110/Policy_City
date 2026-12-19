@@ -1,0 +1,50 @@
+{
+  "999": {
+    "policy_events": [
+      {
+        "timestamp": "2026-12-19T10:20:07.376508+00:00",
+        "policy_type": "bus_fare",
+        "old_fare": 50.0,
+        "new_fare": 80.0,
+        "old_transport": "Bus",
+        "new_transport": "Walking",
+        "new_daily_cost": 8.0,
+        "budget_exceeded": false,
+        "sentiment": "negative",
+        "reaction_en": "[Simulated AI] As a Student commuting 3.0 km, the Rs. 50 to Rs. 80 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget."
+      }
+    ],
+    "chat_turns": [
+      {
+        "timestamp": "2026-12-19T10:20:07.383561+00:00",
+        "user": "How did the Rs. 80 bus fare affect you?",
+        "assistant_en": "[Simulated AI - Ali] As a Student with a Rs. 100.0 daily budget, I currently rely on RideShare (~Rs. 80/day). Regarding your question (\"How did the Rs. 80 bus fare affect you?\"), fare changes strongly affect my daily commute choices.",
+        "assistant_ur": "[نقلی اے آئی - Ali] بطور Student میرا روزانہ بجٹ 100.0 روپے ہے اور اس وقت میں RideShare استعمال کر رہا ہوں۔ آپ کے سوال کے جواب میں، کرایہ میں تبدیلی میرے روزانہ سفر اور ماہانہ اخراجات پر براہِ راست اثر ڈالتی ہے۔"
+      }
+    ]
+  },
+  "4": {
+    "policy_events": [
+      {
+        "timestamp": "2026-12-19T11:50:00.841291+00:00",
+        "policy_type": "bus_fare",
+        "old_fare": 50.0,
+        "new_fare": 55.0,
+        "old_transport": "Bus",
+        "new_transport": "Walking",
+        "new_daily_cost": 8.0,
+        "budget_exceeded": false,
+        "sentiment": "negative",
+        "reaction_en": "[Simulated AI] As a Student commuting 2.9 km, the Rs. 50 to Rs. 55 bus fare increase forced me to switch from Bus to Walking (Rs. 8/day) to protect my daily budget."
+      }
+    ],
+    "chat_turns": [
+      {
+        "timestamp": "2026-12-19T11:50:01.007557+00:00",
+        "user": "How does the bus fare increase affect your daily student budget?",
+        "assistant_en": "[Simulated AI - Citizen_004] As a Student with a Rs. 75.0 daily budget, I currently rely on Bus (~Rs. 100/day). Regarding your question (\"How does the bus fare increase affect your daily student budget?\"), fare changes strongly affect my daily commute choices.",
+        "assistant_ur": "[نقلی اے آئی - Citizen_004] بطور Student میرا روزانہ بجٹ 75.0 روپے ہے اور اس وقت میں Bus استعمال کر رہا ہوں۔ آپ کے سوال کے جواب میں، کرایہ میں تبدیلی میرے روزانہ سفر اور ماہانہ اخراجات پر براہِ راست اثر ڈالتی ہے۔"
+      }
+    ]
+  }
+}
