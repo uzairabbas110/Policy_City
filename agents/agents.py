@@ -28,6 +28,7 @@ from agents.llm_client import (
     build_tiered_bilingual_reaction,
     classify_socioeconomic_tier,
 )
+from agents.policy_targeting import classify_policy_target, is_citizen_targeted
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKSPACE_DIR = ROOT / "workspace"
@@ -774,7 +775,7 @@ def react(
     policy_name = str(pol.get("policy", pol.get("policy_type", "bus_fare")))
     fairness = pol.get("fairness") if isinstance(pol.get("fairness"), dict) else {}
 
-    # Custom user-created policy reaction (4-tier socioeconomic EN + UR)
+    # Custom user-created policy reaction (target-society scoped + 4-tier socioeconomic EN + UR)
     if policy_name != "bus_fare" or fairness.get("custom_policy"):
         old_val = float(pol.get("old_fare", 0.0))
         new_val = float(pol.get("new_fare", 0.0))
@@ -783,6 +784,15 @@ def react(
         change = outcome.get("change") if isinstance(outcome.get("change"), dict) else None
         from_mode = str(change.get("from_mode") if change else outcome.get("baseline_transport", cur_mode))
         cost_val = float(outcome.get("daily_transport_cost") or 0.0)
+
+        target_info = classify_policy_target(
+            policy_name,
+            str(fairness.get("category", "Other")),
+            str(fairness.get("description", "")),
+        )
+        target_scope = str(fairness.get("target_scope") or target_info["scope"])
+        target_label = str(fairness.get("target_label") or target_info["label"])
+        is_affected = is_citizen_targeted(norm_citizen, target_scope)
 
         tiered = build_tiered_bilingual_reaction(
             citizen=norm_citizen,
@@ -794,6 +804,8 @@ def react(
             new_daily_cost=cost_val,
             is_favorable=(mood == "positive"),
             is_unfavorable=(mood == "negative"),
+            is_affected=is_affected,
+            target_label=target_label,
         )
         return {
             "reaction": f"{tiered['reaction_en']}\n{tiered['reaction_ur']}",
@@ -802,10 +814,13 @@ def react(
             "sentiment": tiered["sentiment"],
             "expression": tiered["expression"],
             "income_tier": tiered["income_tier"],
+            "affected": is_affected,
+            "target_scope": target_scope,
+            "target_label": target_label,
             "new_transport": cur_mode,
             "recommended_transport": cur_mode,
             "daily_cost": outcome.get("daily_transport_cost"),
-            "budget_exceeded": tiered["expression"] == "most_angry",
+            "budget_exceeded": is_affected and tiered["expression"] == "most_angry",
             "reasoning_tags": tiered["tags"],
             "decision_source": "llm_mock",
             "simulated": True,
@@ -850,6 +865,9 @@ def react(
         "sentiment": decision["sentiment"],
         "expression": expr,
         "income_tier": tier,
+        "affected": True,
+        "target_scope": "all_society",
+        "target_label": "All Society (Everyone)",
         "new_transport": outcome.get("current_transport", decision["new_transport"]),
         "recommended_transport": decision["new_transport"],
         "daily_cost": outcome.get("daily_transport_cost", decision["new_daily_cost"]),

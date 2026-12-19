@@ -19,6 +19,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from pydantic import ValidationError
 
+from agents.policy_targeting import classify_policy_target, is_citizen_targeted
 from backend import config, integrations
 from backend.csp_gate import CSPGate, Violation
 from backend.errors import (  # noqa: F401  (re-exported for callers and tests)
@@ -417,11 +418,16 @@ class CitySimulation:
             self._last_changes = {ch.citizen_id: ch for ch in changes}
 
             dist_after = distribution(after.values())
+            fairness_meta = dict(fairness or {})
+            fairness_meta.setdefault("target_scope", "all_society")
+            fairness_meta.setdefault("target_label", "All Society (Everyone)")
+            fairness_meta.setdefault("affected_citizen_ids", [c.citizen_id for c in self._citizens])
+            fairness_meta.setdefault("targeted_count", len(self._citizens))
             response = PolicyApplyResponse(
                 policy=req.policy_type,
                 status="applied",
                 message=(
-                    f"Bus fare changed from {req.old_fare:g} to {req.new_fare:g}. "
+                    f"Bus fare changed from {req.old_fare:g} to {req.new_fare:g} (All Society). "
                     f"{len(changes)} citizen(s) changed transport; {affected} citizen(s) affected."
                 ),
                 old_fare=req.old_fare, new_fare=req.new_fare, current_fare=self.current_fare,
@@ -438,7 +444,7 @@ class CitySimulation:
                 transport_before=distribution(before.values()),
                 transport_after=dist_after, proposed_transport=proposed,
                 avg_daily_cost_before=avg_before, avg_daily_cost_after=avg_after,
-                fairness=fairness, citizen_changes=changes,
+                fairness=fairness_meta, citizen_changes=changes,
             )
             self._last_result = response
             return response
@@ -461,6 +467,11 @@ class CitySimulation:
             note = (" Fairness could not be certified because there is not enough evidence; "
                     "this is not a fairness violation.")
         avg = self._average_cost(engine, before, self.current_fare)
+        fairness_meta = dict(fairness or {})
+        fairness_meta.setdefault("target_scope", "all_society")
+        fairness_meta.setdefault("target_label", "All Society (Everyone)")
+        fairness_meta.setdefault("affected_citizen_ids", [c.citizen_id for c in self._citizens])
+        fairness_meta.setdefault("targeted_count", len(self._citizens))
         return PolicyApplyResponse(
             policy=req.policy_type,
             status="rejected",
@@ -478,11 +489,11 @@ class CitySimulation:
             engine=engine.name,
             transport_before=dist, transport_after=dist, proposed_transport=proposed,
             avg_daily_cost_before=avg, avg_daily_cost_after=avg,
-            fairness=fairness, citizen_changes=[],
+            fairness=fairness_meta, citizen_changes=[],
         )
 
     def apply_custom_policy(self, req: CustomPolicyRequest) -> PolicyApplyResponse:
-        """Apply a user-created urban policy across all 200 citizens with CSP affordability checks."""
+        """Apply a user-created urban policy strictly to its target society segment."""
         with self._lock:
             self.ensure_loaded()
             engine = self.engine()
@@ -493,10 +504,15 @@ class CitySimulation:
             after = dict(before)
             changes: list[CitizenChange] = []
 
+            target_info = classify_policy_target(req.policy_name, req.category, req.description)
+            target_scope = target_info["scope"]
+            target_label = target_info["label"]
+
             text = f"{req.policy_name} {req.description}".lower()
             cost_words = (
                 "fare", "price", "tax", "fee", "fine", "toll", "tariff",
                 "charge", "cost", "surcharge", "hike", "bill", "fuel", "petrol",
+                "timing", "hour", "workload", "rent", "electricity", "water",
             )
             benefit_words = (
                 "free", "subsidy", "discount", "pass", "stipend", "scholarship",
@@ -508,10 +524,10 @@ class CitySimulation:
                 lower_is_better = True
             elif req.direction == "higher_is_better":
                 lower_is_better = False
-            elif any(w in text for w in benefit_words) and not any(w in text for w in ("tax", "fine", "fee", "hike")):
-                lower_is_better = False
-            elif any(w in text for w in cost_words):
+            elif any(w in text for w in cost_words) and not any(w in text for w in ("subsidy", "discount", "free", "stipend", "relief")):
                 lower_is_better = True
+            elif any(w in text for w in benefit_words) and not any(w in text for w in ("tax", "fine", "fee", "hike", "timing")):
+                lower_is_better = False
             else:
                 lower_is_better = req.category == "Transportation"
 
@@ -522,25 +538,31 @@ class CitySimulation:
             else:
                 is_favorable = (delta < 0) if lower_is_better else (delta > 0)
                 mood = "positive" if is_favorable else "negative"
-                denom = max(20.0, abs(req.old_value), abs(req.new_value))
+                denom = max(10.0, abs(req.old_value), abs(req.new_value))
                 intensity = min(1.0, max(0.25, abs(delta) / denom))
 
-            # Effective daily cost multiplier / relief for reporting
+            # Effective daily cost multiplier / relief for targeted citizens only
+            is_schedule_policy = any(k in text for k in ("timing", "schedule", "hour", "lighting", "curfew"))
             cost_factor = (
-                max(0.45, 1.0 - 0.35 * intensity)
-                if mood == "positive"
-                else (1.0 + 0.40 * intensity if mood == "negative" else 1.0)
+                1.0
+                if is_schedule_policy
+                else (
+                    max(0.45, 1.0 - 0.35 * intensity)
+                    if mood == "positive"
+                    else (1.0 + 0.40 * intensity if mood == "negative" else 1.0)
+                )
             )
             is_free_transit = "free" in text and req.category == "Transportation"
-            if is_free_transit and req.new_value >= 0:
+            if is_free_transit and req.new_value > 0:
                 mood = "positive"
                 cost_factor = 0.35
 
-            affected = 0
+            affected_ids: list[int] = []
             csp_violations = 0
             csp_interventions = 0
             csp_details: list[ConstraintViolation] = []
             over_budget_ids: list[int] = []
+            citizen_costs_after: list[float] = []
 
             for c in self._citizens:
                 cid = c.citizen_id
@@ -550,42 +572,43 @@ class CitySimulation:
                 if base_cost is None:
                     base_cost = 0.0
 
-                # Determine whether this citizen belongs to the policy's target cohort
-                occ = c.occupation
-                pers = c.personality.lower()
-                if req.category == "Education":
-                    targeted = occ in ("Student", "Teacher") or "student" in text
-                elif req.category == "Environment":
-                    targeted = ("environment" in pers) or dist <= 3.2 or cur in (RICKSHAW, BUS)
-                elif req.category == "Safety":
-                    targeted = (
-                        bool(getattr(c, "accessibility_need", False))
-                        or occ in ("Student", "Healthcare Worker", "Teacher")
-                        or "evening" in str(c.daily_routine or "").lower()
-                        or "shift" in str(c.daily_routine or "").lower()
-                    )
-                elif req.category == "Transportation":
-                    targeted = cur in (BUS, WALKING, RICKSHAW)
-                else:
-                    targeted = occ in ("Shopkeeper", "Freelancer", "Office Worker", "Driver", "Student") or c.monthly_income <= 45000
+                citizen_dict = c.model_dump()
+                citizen_dict["transport"] = cur
+                targeted = is_citizen_targeted(citizen_dict, target_scope)
 
+                if not targeted:
+                    # Strictly unaffected: keep exact transport mode and daily cost untouched
+                    after[cid] = cur
+                    citizen_costs_after.append(base_cost)
+                    continue
+
+                affected_ids.append(cid)
+                pers = c.personality.lower()
                 new_mode = cur
-                reason = f"Affected by {req.policy_name} ({req.old_value:g} -> {req.new_value:g})."
+                reason = f"Affected by {req.policy_name} ({target_label}: {req.old_value:g} -> {req.new_value:g})."
                 source: str = "rule"
 
-                if targeted and mood == "positive":
-                    if req.category == "Environment" and cur in (RICKSHAW, BUS) and dist <= 2.4 and ("walk" in text or "green" in text or "lane" in text or "environment" in pers):
+                if mood == "positive":
+                    if target_scope == "walkers_eco" and cur in (RICKSHAW, BUS) and dist <= 2.4:
                         new_mode = WALKING
                         reason = f"{req.policy_name} made eco-friendly Walking more attractive ({dist:.1f} km)."
-                    elif cur == WALKING and dist >= 1.1 and (req.category in ("Transportation", "Education", "Safety") or is_free_transit):
+                    elif cur == WALKING and dist >= 1.1 and (
+                        target_scope in ("all_society", "students_only", "accessibility_only", "evening_shift", "low_income_only")
+                        or is_free_transit
+                    ):
                         new_mode = BUS
-                        reason = f"{req.policy_name} improved public transit access, letting citizen upgrade from Walking to Bus."
-                    elif cur == RICKSHAW and (c.monthly_income <= 45000 or "budget" in pers or is_free_transit or req.category in ("Transportation", "Education")):
+                        reason = f"{req.policy_name} improved transit access for {target_label}, letting citizen upgrade from Walking to Bus."
+                    elif cur == RICKSHAW and (
+                        c.monthly_income <= 45000
+                        or "budget" in pers
+                        or is_free_transit
+                        or target_scope in ("all_society", "students_only", "low_income_only")
+                    ):
                         new_mode = BUS
-                        reason = f"{req.policy_name} made Bus more affordable than Rickshaw."
-                elif targeted and mood == "negative":
+                        reason = f"{req.policy_name} made Bus more attractive than Rickshaw for {target_label}."
+                elif mood == "negative":
                     projected_cost = base_cost * cost_factor
-                    if cur == BUS and (projected_cost > c.daily_budget + EPS or intensity >= 0.45):
+                    if cur == BUS and not is_schedule_policy and (projected_cost > c.daily_budget + EPS or intensity >= 0.45):
                         if dist <= 3.5:
                             new_mode = WALKING
                             reason = f"{req.policy_name} raised daily commute burden (Rs. {projected_cost:.0f} > budget Rs. {c.daily_budget:.0f}); switched to Walking."
@@ -593,7 +616,7 @@ class CitySimulation:
                             csp_interventions += 1
                         else:
                             over_budget_ids.append(cid)
-                    elif cur == RICKSHAW and projected_cost > c.daily_budget + EPS:
+                    elif cur == RICKSHAW and not is_schedule_policy and projected_cost > c.daily_budget + EPS:
                         new_mode = BUS if (daily_cost(BUS, self.current_fare) or 0.0) <= c.daily_budget else WALKING
                         reason = f"{req.policy_name} increased Rickshaw burden; shifted to {new_mode}."
                         source = "csp_repair"
@@ -604,9 +627,8 @@ class CitySimulation:
                 new_cost = (new_cost_raw if new_cost_raw is not None else 0.0) * (cost_factor if new_mode == cur else 1.0)
                 if new_mode == WALKING:
                     new_cost = 0.0
+                citizen_costs_after.append(new_cost)
 
-                if new_mode != cur or targeted:
-                    affected += 1
                 if new_mode != cur:
                     changes.append(
                         CitizenChange(
@@ -621,6 +643,7 @@ class CitySimulation:
                         )
                     )
 
+            affected = len(affected_ids)
             if over_budget_ids:
                 csp_violations = len(over_budget_ids)
                 csp_details.append(
@@ -628,7 +651,7 @@ class CitySimulation:
                         constraint="A3_affordability",
                         scope="citizen",
                         message=(
-                            f"{len(over_budget_ids)} citizen(s) exceeded daily_budget under "
+                            f"{len(over_budget_ids)} citizen(s) in {target_label} exceeded daily_budget under "
                             f"'{req.policy_name}' ({req.old_value:g} -> {req.new_value:g})."
                         ),
                         count=len(over_budget_ids),
@@ -638,8 +661,7 @@ class CitySimulation:
                 )
 
             avg_before = self._average_cost(engine, before, self.current_fare)
-            avg_after_raw = self._average_cost(engine, after, self.current_fare)
-            avg_after = _round((avg_after_raw * cost_factor) if avg_after_raw is not None else None)
+            avg_after = _round(sum(citizen_costs_after) / len(citizen_costs_after)) if citizen_costs_after else avg_before
 
             self._modes = after
             self.policies_applied += 1
@@ -650,9 +672,9 @@ class CitySimulation:
                 policy=req.policy_name,
                 status="applied",
                 message=(
-                    f"Custom policy '{req.policy_name}' ({req.category}) applied "
-                    f"({req.old_value:g} -> {req.new_value:g}): {len(changes)} citizen(s) switched transport; "
-                    f"{affected} citizen(s) affected ({mood} reception)."
+                    f"Policy '{req.policy_name}' ({req.category}) applied to {target_label} "
+                    f"({req.old_value:g} -> {req.new_value:g}): {affected}/{len(self._citizens)} citizen(s) affected, "
+                    f"{len(changes)} switched transport ({mood} reception)."
                 ),
                 old_fare=req.old_value,
                 new_fare=req.new_value,
@@ -683,6 +705,10 @@ class CitySimulation:
                     "description": req.description,
                     "sentiment": mood,
                     "lower_is_better": lower_is_better,
+                    "target_scope": target_scope,
+                    "target_label": target_label,
+                    "affected_citizen_ids": affected_ids,
+                    "targeted_count": affected,
                 },
                 citizen_changes=changes,
             )

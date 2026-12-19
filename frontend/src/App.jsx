@@ -668,6 +668,7 @@ const EXPRESSION_META = {
   most_angry: { label: "Most Angry", cls: "mood-most-angry" },
   concerned_review: { label: "Concerned · Review", cls: "mood-concerned" },
   unbothered: { label: "Unbothered", cls: "mood-unbothered" },
+  unaffected: { label: "Unaffected", cls: "mood-unaffected" },
   overjoyed: { label: "Overjoyed", cls: "mood-overjoyed" },
   pleased: { label: "Pleased", cls: "mood-positive" },
   appreciative: { label: "Appreciative", cls: "mood-appreciative" },
@@ -959,7 +960,7 @@ function CityScene({
     }));
   }, [liveDist]);
 
-  // Build 24 animated 3D citizen avatars reflecting real dataset & policy changes
+  // Build 24 animated 3D citizen avatars reflecting real dataset & target-scoped policy changes
   const changeById = useMemo(() => {
     const map = {};
     for (const ch of lastPolicyResponse?.citizen_changes || []) {
@@ -968,10 +969,19 @@ function CityScene({
     return map;
   }, [lastPolicyResponse]);
 
+  const targetScope = lastPolicyResponse?.fairness?.target_scope || "all_society";
+  const affectedIdSet = useMemo(() => {
+    const ids = lastPolicyResponse?.fairness?.affected_citizen_ids;
+    if (Array.isArray(ids) && ids.length > 0) {
+      return new Set(ids.map((id) => Number(id)));
+    }
+    return null;
+  }, [lastPolicyResponse]);
+
   const citizenActors = useMemo(() => {
     if (!citizens.length) return [];
 
-    // Prioritize selected citizen, citizens with live map reactions, switched citizens, and diverse modes
+    // Prioritize selected citizen, citizens with live map reactions, switched citizens, and targeted society
     const picked = [];
     const seen = new Set();
     const add = (c) => {
@@ -990,11 +1000,14 @@ function CityScene({
       const c = citizens.find((x) => x.citizen_id === Number(idStr));
       add(c);
     });
+    if (affectedIdSet && targetScope !== "all_society") {
+      citizens.filter((c) => affectedIdSet.has(c.citizen_id)).slice(0, 10).forEach(add);
+    }
 
     // Balance visible walkers, bus users, rickshaw users, and rideshare users on the map
     const desiredWalkers = Math.max(
       6,
-      Math.min(14, Math.round(((liveDist.Walking || 39) / 200) * 28) + (policyStressed ? 4 : 0))
+      Math.min(14, Math.round(((liveDist.Walking || 39) / 200) * 28) + (policyStressed && targetScope === "all_society" ? 4 : 0))
     );
     citizens.filter((c) => c.transport === "Walking").slice(0, desiredWalkers).forEach(add);
     citizens.filter((c) => c.transport === "Bus").slice(0, 8).forEach(add);
@@ -1008,7 +1021,15 @@ function CityScene({
 
     return picked.map((citizen, idx) => {
       const change = changeById[citizen.citizen_id];
+      const inTargetSociety =
+        !lastPolicyResponse
+          ? false
+          : targetScope === "all_society" || !affectedIdSet
+            ? true
+            : affectedIdSet.has(citizen.citizen_id);
+
       const proposedOverBudget =
+        inTargetSociety &&
         lastPolicyResponse?.status === "rejected" &&
         citizen.transport === "Bus" &&
         Number(lastPolicyResponse.new_fare) * 2 > Number(citizen.daily_budget || 100);
@@ -1072,14 +1093,21 @@ function CityScene({
         otherIdx += 1;
       }
 
-      const happyBeneficiary = policyMood === "happy" && effectiveMode === "Bus";
+      const happyBeneficiary = inTargetSociety && policyMood === "happy" && (targetScope !== "all_society" || effectiveMode === "Bus");
+      const isTargetedAffected =
+        inTargetSociety &&
+        (Boolean(change) ||
+          proposedOverBudget ||
+          happyBeneficiary ||
+          (targetScope !== "all_society" && policyMood !== "neutral") ||
+          Boolean(mapReactions[citizen.citizen_id]));
 
       return {
         citizen,
         mode: effectiveMode,
         fromMode: change?.from_mode || (proposedOverBudget ? "Bus" : citizen.baseline_transport),
-        affected: Boolean(change) || proposedOverBudget || happyBeneficiary,
-        mood: happyBeneficiary ? "happy" : policyStressed ? "angry" : "neutral",
+        affected: isTargetedAffected,
+        mood: !inTargetSociety ? "neutral" : happyBeneficiary ? "happy" : policyStressed ? "angry" : "neutral",
         x,
         z,
         axis,
@@ -1089,7 +1117,7 @@ function CityScene({
         phase: idx * 0.9
       };
     });
-  }, [citizens, selectedCitizenId, mapReactions, changeById, liveDist, lastPolicyResponse, policyStressed, policyMood]);
+  }, [citizens, selectedCitizenId, mapReactions, changeById, liveDist, lastPolicyResponse, policyStressed, policyMood, targetScope, affectedIdSet]);
 
   return (
     <>
@@ -1287,8 +1315,9 @@ const initialPolicies = [
     id: 1,
     name: "Public Bus Fare",
     category: "Transportation",
+    targetLabel: "All Society",
     description:
-      "Adjust the one-way public bus ticket price (daily return commute = fare × 2). Uses ML models + CSP Gate.",
+      "Adjust the one-way public bus ticket price (daily return commute = fare × 2). Affects all society via ML models + CSP Gate.",
     value: 50,
     originalValue: 50,
     unit: "Rs.",
@@ -1302,8 +1331,9 @@ const initialPolicies = [
     id: 2,
     name: "Free Public Transport",
     category: "Transportation",
+    targetLabel: "All Society",
     description:
-      "Subsidize neighborhood bus fares up to 100% free transit for daily commuters.",
+      "Subsidize citywide public bus fares up to 100% free transit for all citizens.",
     value: 0,
     originalValue: 0,
     unit: "%",
@@ -1317,8 +1347,9 @@ const initialPolicies = [
     id: 3,
     name: "Rickshaw Fare Cap",
     category: "Transportation",
+    targetLabel: "Rickshaw & Drivers",
     description:
-      "Set the maximum one-way auto-rickshaw fare cap for short neighborhood trips.",
+      "Set the maximum one-way auto-rickshaw fare cap — affects Rickshaw commuters and Drivers only.",
     value: 120,
     originalValue: 120,
     unit: "Rs.",
@@ -1332,8 +1363,9 @@ const initialPolicies = [
     id: 4,
     name: "Fuel Tax Surcharge",
     category: "Transportation",
+    targetLabel: "All Society",
     description:
-      "Adjust the city fuel surcharge affecting daily public transit and rickshaw fares.",
+      "Adjust the citywide fuel surcharge affecting prices and travel across all society.",
     value: 10,
     originalValue: 10,
     unit: "Rs.",
@@ -1348,8 +1380,9 @@ const initialPolicies = [
     id: 5,
     name: "Student Bus Subsidy",
     category: "Education",
+    targetLabel: "Students Only",
     description:
-      "Provide discounted monthly transit passes specifically for students and teachers.",
+      "Provide discounted monthly transit passes exclusively for Students.",
     value: 0,
     originalValue: 0,
     unit: "%",
@@ -1361,26 +1394,28 @@ const initialPolicies = [
   },
   {
     id: 6,
-    name: "School Timing Shift",
+    name: "School Timing",
     category: "Education",
+    targetLabel: "Students Only",
     description:
-      "Stagger morning school opening schedules to ease peak-hour bus crowding for students and teachers.",
-    value: 0,
-    originalValue: 0,
-    unit: " min",
+      "Adjust daily school timing hours — affects Students only (increasing hours raises student fatigue/anger; reducing hours brings relief).",
+    value: 6,
+    originalValue: 6,
+    unit: " hrs",
     unitPos: "suffix",
-    direction: "higher_is_better",
-    min: 0,
-    max: 90,
-    step: 15
+    direction: "lower_is_better",
+    min: 4,
+    max: 10,
+    step: 0.5
   },
   /* ENVIRONMENT */
   {
     id: 7,
     name: "Green Walking Lanes",
     category: "Environment",
+    targetLabel: "Walkers & Eco",
     description:
-      "Build shaded pedestrian walking corridors and tree cover encouraging eco-friendly walking.",
+      "Build shaded pedestrian corridors — affects Walkers and short-distance eco commuters.",
     value: 0,
     originalValue: 0,
     unit: "%",
@@ -1394,8 +1429,9 @@ const initialPolicies = [
     id: 8,
     name: "Congestion Pollution Fee",
     category: "Environment",
+    targetLabel: "Road Vehicles",
     description:
-      "Charge a peak-hour vehicle congestion and emissions fee along main city roads.",
+      "Charge a peak-hour vehicle congestion & emissions fee — affects road vehicle commuters (excludes walkers).",
     value: 0,
     originalValue: 0,
     unit: "Rs.",
@@ -1410,8 +1446,9 @@ const initialPolicies = [
     id: 9,
     name: "Evening Street Lighting",
     category: "Safety",
+    targetLabel: "Evening & Shift",
     description:
-      "Upgrade LED street lighting and safe crosswalks for shift, healthcare, and evening commuters.",
+      "Upgrade LED street lighting and safe crosswalks — affects Evening, Shift, and Healthcare commuters only.",
     value: 20,
     originalValue: 20,
     unit: "%",
@@ -1425,8 +1462,9 @@ const initialPolicies = [
     id: 10,
     name: "Accessible Bus Support",
     category: "Safety",
+    targetLabel: "Accessibility-Need",
     description:
-      "Expand low-floor accessible buses and trained attendants at Bus Stops A and B.",
+      "Expand low-floor accessible buses and trained attendants — affects Accessibility-Need citizens only.",
     value: 0,
     originalValue: 0,
     unit: "%",
@@ -1441,8 +1479,9 @@ const initialPolicies = [
     id: 11,
     name: "Electricity Peak Tariff",
     category: "Other",
+    targetLabel: "All Society",
     description:
-      "Adjust peak-hour electricity tariff impacting neighborhood shops, freelancers, and households.",
+      "Adjust citywide peak-hour electricity tariff impacting all households and businesses across society.",
     value: 25,
     originalValue: 25,
     unit: "Rs.",
@@ -1456,8 +1495,9 @@ const initialPolicies = [
     id: 12,
     name: "Low-Income Commute Stipend",
     category: "Other",
+    targetLabel: "Low-Income Only",
     description:
-      "Monthly mobility allowance supporting low-income workers and unemployed citizens.",
+      "Monthly mobility allowance supporting Low-Income and Unemployed citizens only.",
     value: 0,
     originalValue: 0,
     unit: "%",
@@ -1569,38 +1609,68 @@ function App() {
     }
   };
 
-  // Populate live 3D map bubbles covering ALL 4 wealth tiers:
-  // 1 Student, 1 Low-Income, 1 Middle-Income (review/suggestion), 1 High-Income (unbothered)
+  // Populate live 3D map bubbles scoped strictly to the policy's target society:
+  // - All-Society policy (e.g. Bus Fare): 1 Student, 1 Low-Income, 1 Middle-Income, 1 High-Income
+  // - Targeted policy (e.g. School Timing -> Students Only): up to 4 citizens FROM that affected group ONLY
   const refreshMapReactionsForPolicy = async (citizenList, policyRes, oldFare, newFare) => {
     const switchedIds = new Set((policyRes?.citizen_changes || []).map((ch) => ch.citizen_id));
+    const targetScope = policyRes?.fairness?.target_scope || "all_society";
+    const affectedIdsArr = policyRes?.fairness?.affected_citizen_ids;
+    const affectedIdSet =
+      Array.isArray(affectedIdsArr) && affectedIdsArr.length > 0
+        ? new Set(affectedIdsArr.map((id) => Number(id)))
+        : null;
+
+    const pool =
+      targetScope !== "all_society" && affectedIdSet
+        ? citizenList.filter((c) => affectedIdSet.has(c.citizen_id))
+        : citizenList;
+
     const chosen = [];
     const seen = new Set();
     const pickFirst = (predicate) => {
-      const switchedMatch = citizenList.find(
+      const switchedMatch = pool.find(
         (c) => !seen.has(c.citizen_id) && switchedIds.has(c.citizen_id) && predicate(c)
       );
       const anyMatch =
-        switchedMatch || citizenList.find((c) => !seen.has(c.citizen_id) && predicate(c));
+        switchedMatch || pool.find((c) => !seen.has(c.citizen_id) && predicate(c));
       if (anyMatch && chosen.length < 4) {
         seen.add(anyMatch.citizen_id);
         chosen.push(anyMatch);
       }
     };
 
-    // 1. Student (most angry on hike / overjoyed on relief)
-    pickFirst((c) => String(c.occupation).toLowerCase() === "student");
-    // 2. Low-Income non-student (<= Rs. 25,000/mo — most angry on hike)
-    pickFirst((c) => String(c.occupation).toLowerCase() !== "student" && Number(c.monthly_income) <= 25000);
-    // 3. Middle-Income (Rs. 25,001–65,000/mo — concerned review & suggestions)
-    pickFirst((c) => Number(c.monthly_income) > 25000 && Number(c.monthly_income) <= 65000);
-    // 4. High-Income / Wealthy (> Rs. 65,000/mo — least bothered, calm expression)
-    pickFirst((c) => Number(c.monthly_income) > 65000);
-    citizenList.slice(0, 4).forEach((c) => {
-      if (!seen.has(c.citizen_id) && chosen.length < 4) {
-        seen.add(c.citizen_id);
-        chosen.push(c);
-      }
-    });
+    if (targetScope === "all_society") {
+      // 1. Student (most angry on hike / overjoyed on relief)
+      pickFirst((c) => String(c.occupation).toLowerCase() === "student");
+      // 2. Low-Income non-student (<= Rs. 25,000/mo — most angry on hike)
+      pickFirst((c) => String(c.occupation).toLowerCase() !== "student" && Number(c.monthly_income) <= 25000);
+      // 3. Middle-Income (Rs. 25,001–65,000/mo — concerned review & suggestions)
+      pickFirst((c) => Number(c.monthly_income) > 25000 && Number(c.monthly_income) <= 65000);
+      // 4. High-Income / Wealthy (> Rs. 65,000/mo — least bothered, calm expression)
+      pickFirst((c) => Number(c.monthly_income) > 65000);
+    } else {
+      // Targeted policy: pick affected citizens ONLY (with socioeconomic diversity inside that cohort if present)
+      pickFirst((c) => String(c.occupation).toLowerCase() === "student");
+      pickFirst((c) => Number(c.monthly_income) <= 25000);
+      pickFirst((c) => Number(c.monthly_income) > 25000 && Number(c.monthly_income) <= 65000);
+      pickFirst((c) => Number(c.monthly_income) > 65000);
+      pool.forEach((c) => {
+        if (!seen.has(c.citizen_id) && chosen.length < 4) {
+          seen.add(c.citizen_id);
+          chosen.push(c);
+        }
+      });
+    }
+
+    if (chosen.length === 0) {
+      citizenList.slice(0, 4).forEach((c) => {
+        if (!seen.has(c.citizen_id) && chosen.length < 4) {
+          seen.add(c.citizen_id);
+          chosen.push(c);
+        }
+      });
+    }
 
     const policyLabel = policyRes?.policy || "Public Bus Fare";
     const nextReactions = {};
@@ -2673,8 +2743,7 @@ function App() {
                 ))}
               </select>
               <strong>
-                {selectedPolicy.unit ? `${selectedPolicy.unit} ` : ""}
-                {selectedValue}
+                {formatPolicyValue(selectedPolicy, selectedValue)}
               </strong>
               <input
                 type="range"
@@ -2729,6 +2798,13 @@ function App() {
                     ? `CSP Gate Blocked ${lastPolicyResponse.policy} (${lastPolicyResponse.old_fare} → ${lastPolicyResponse.new_fare}):`
                     : `Policy Applied — ${lastPolicyResponse.policy} (${lastPolicyResponse.old_fare} → ${lastPolicyResponse.new_fare}):`}
                 </strong>{" "}
+                {lastPolicyResponse.fairness?.target_label && (
+                  <span className="target-scope-pill">
+                    Target: {lastPolicyResponse.fairness.target_label} (
+                    {lastPolicyResponse.fairness?.targeted_count ?? lastPolicyResponse.affected_citizens}/
+                    {lastPolicyResponse.total_citizens})
+                  </span>
+                )}{" "}
                 {lastPolicyResponse.message} —{" "}
                 <em>
                   {Object.keys(mapReactions).length > 0
@@ -3020,7 +3096,10 @@ function App() {
 
                       <div className="policy-list-details">
                         <strong>{policy.name}</strong>
-                        <span>{policy.category}</span>
+                        <span>
+                          {policy.category}
+                          {policy.targetLabel ? ` · ${policy.targetLabel}` : ""}
+                        </span>
                       </div>
 
                       {selectedPolicyId === policy.id && (

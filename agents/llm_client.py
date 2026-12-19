@@ -20,6 +20,8 @@ from typing import Any, Callable, Optional
 import urllib.error
 import urllib.request
 
+from agents.policy_targeting import classify_policy_target, is_citizen_targeted
+
 CANONICAL_MODES = ("Bus", "Walking", "Rickshaw", "Carpool")
 VALID_SENTIMENTS = ("positive", "neutral", "negative")
 
@@ -75,15 +77,58 @@ def build_tiered_bilingual_reaction(
     new_daily_cost: float,
     is_favorable: bool,
     is_unfavorable: bool,
+    is_affected: bool = True,
+    target_label: str = "All Society (Everyone)",
 ) -> dict[str, Any]:
-    """Generate distinct socioeconomic reactions (Student/Low vs Middle vs High income)."""
+    """Generate distinct socioeconomic reactions (or unaffected reply when outside target society)."""
     tier = classify_socioeconomic_tier(citizen)
     occ = str(citizen.get("occupation", "Citizen"))
     income = int(round(float(citizen.get("monthly_income", 25000.0))))
     budget = int(round(float(citizen.get("daily_budget", 100.0))))
     switched = old_mode != new_mode
 
+    if not is_affected:
+        en = (
+            f"[Simulated AI] '{policy_label}' ({old_val:g} → {new_val:g}) only applies to {target_label}. "
+            f"As a {occ}, my daily routine and budget are completely unaffected."
+        )
+        ur = (
+            f"[نقلی اے آئی ردعمل] '{policy_label}' ({old_val:g} سے {new_val:g}) صرف {target_label} پر لاگو ہوتی ہے۔ "
+            f"بطور {occ} میرے روزمرہ معمول اور بجٹ پر اس کا کوئی اثر نہیں پڑتا۔"
+        )
+        return {
+            "sentiment": "neutral",
+            "expression": "unaffected",
+            "income_tier": tier,
+            "affected": False,
+            "reaction_en": en,
+            "reaction_ur": ur,
+            "tags": ["llm_hero", tier, "unaffected", "outside_target_society"],
+        }
+
+    is_schedule_policy = any(
+        w in policy_label.lower() for w in ("timing", "schedule", "hour", "shift", "curfew")
+    )
+
     if is_favorable:
+        if is_schedule_policy and tier == "student":
+            en = (
+                f"[Simulated AI] I am overjoyed! Shortening '{policy_label}' ({old_val:g} → {new_val:g}) "
+                f"gives students more rest, easier {new_mode} commuting, and time to study!"
+            )
+            ur = (
+                f"[نقلی اے آئی ردعمل] میں بے حد خوش ہوں! '{policy_label}' ({old_val:g} سے {new_val:g}) کم ہونے سے "
+                f"طلباء کو آرام، بہتر پڑھائی اور آسان {new_mode} سفر کا موقع ملے گا!"
+            )
+            return {
+                "sentiment": "positive",
+                "expression": "overjoyed",
+                "income_tier": tier,
+                "affected": True,
+                "reaction_en": en,
+                "reaction_ur": ur,
+                "tags": ["llm_hero", "student", "overjoyed", "schedule_relief"],
+            }
         if tier in ("student", "low_income"):
             who = "Student" if tier == "student" else f"low-income {occ}"
             if switched:
@@ -108,6 +153,7 @@ def build_tiered_bilingual_reaction(
                 "sentiment": "positive",
                 "expression": "overjoyed",
                 "income_tier": tier,
+                "affected": True,
                 "reaction_en": en,
                 "reaction_ur": ur,
                 "tags": ["llm_hero", tier, "overjoyed", "fare_relief"],
@@ -126,6 +172,7 @@ def build_tiered_bilingual_reaction(
                 "sentiment": "positive",
                 "expression": "pleased",
                 "income_tier": tier,
+                "affected": True,
                 "reaction_en": en,
                 "reaction_ur": ur,
                 "tags": ["llm_hero", tier, "pleased", "supportive_review"],
@@ -144,12 +191,31 @@ def build_tiered_bilingual_reaction(
             "sentiment": "positive",
             "expression": "appreciative",
             "income_tier": tier,
+            "affected": True,
             "reaction_en": en,
             "reaction_ur": ur,
             "tags": ["llm_hero", tier, "appreciative", "unbothered_positive"],
         }
 
     if is_unfavorable:
+        if is_schedule_policy and tier == "student":
+            en = (
+                f"[Simulated AI] Outrageous! Increasing '{policy_label}' ({old_val:g} → {new_val:g}) exhausts students—"
+                f"longer hours leave no time for homework or rest, and make our daily {new_mode} commute miserable!"
+            )
+            ur = (
+                f"[نقلی اے آئی ردعمل] یہ سراسر زیادتی ہے! '{policy_label}' ({old_val:g} سے {new_val:g}) بڑھانے سے "
+                f"طلباء سخت تھکن کا شکار ہو رہے ہیں—ہوم ورک اور روزانہ {new_mode} کے سفر کے لیے وقت ہی نہیں بچتا!"
+            )
+            return {
+                "sentiment": "negative",
+                "expression": "most_angry",
+                "income_tier": tier,
+                "affected": True,
+                "reaction_en": en,
+                "reaction_ur": ur,
+                "tags": ["llm_hero", "student", "most_angry", "schedule_burden"],
+            }
         if tier == "student":
             switch_note = (
                 f"and forces me off {old_mode} to {new_mode}"
@@ -168,6 +234,7 @@ def build_tiered_bilingual_reaction(
                 "sentiment": "negative",
                 "expression": "most_angry",
                 "income_tier": tier,
+                "affected": True,
                 "reaction_en": en,
                 "reaction_ur": ur,
                 "tags": ["llm_hero", "student", "most_angry", "budget_crisis"],
@@ -191,6 +258,7 @@ def build_tiered_bilingual_reaction(
                 "sentiment": "negative",
                 "expression": "most_angry",
                 "income_tier": tier,
+                "affected": True,
                 "reaction_en": en,
                 "reaction_ur": ur,
                 "tags": ["llm_hero", "low_income", "most_angry", "affordability_shock"],
@@ -209,6 +277,7 @@ def build_tiered_bilingual_reaction(
                 "sentiment": "neutral",
                 "expression": "concerned_review",
                 "income_tier": tier,
+                "affected": True,
                 "reaction_en": en,
                 "reaction_ur": ur,
                 "tags": ["llm_hero", "middle_income", "concerned_review", "suggests_lower_prices"],
@@ -227,6 +296,7 @@ def build_tiered_bilingual_reaction(
             "sentiment": "neutral",
             "expression": "unbothered",
             "income_tier": tier,
+            "affected": True,
             "reaction_en": en,
             "reaction_ur": ur,
             "tags": ["llm_hero", "high_income", "unbothered", "wealth_buffer"],
@@ -245,6 +315,7 @@ def build_tiered_bilingual_reaction(
         "sentiment": "neutral",
         "expression": "neutral",
         "income_tier": tier,
+        "affected": True,
         "reaction_en": en,
         "reaction_ur": ur,
         "tags": ["llm_hero", tier, "stable"],
@@ -495,6 +566,15 @@ class LLMClient:
             is_unfavorable = False
 
         policy_label = "Public Bus Fare" if policy_name == "bus_fare" else policy_name
+        target_info = classify_policy_target(
+            policy_label,
+            str(fairness.get("category", "Other")),
+            str(fairness.get("description", "")),
+        )
+        target_scope = str(fairness.get("target_scope") or target_info["scope"])
+        target_label = str(fairness.get("target_label") or target_info["label"])
+        is_affected = is_citizen_targeted(citizen, target_scope)
+
         tiered = build_tiered_bilingual_reaction(
             citizen=citizen,
             policy_label=policy_label,
@@ -505,6 +585,8 @@ class LLMClient:
             new_daily_cost=daily_cost,
             is_favorable=is_favorable,
             is_unfavorable=is_unfavorable,
+            is_affected=is_affected,
+            target_label=target_label,
         )
 
         return json.dumps(
@@ -514,6 +596,9 @@ class LLMClient:
                 "sentiment": tiered["sentiment"],
                 "expression": tiered["expression"],
                 "income_tier": tiered["income_tier"],
+                "affected": is_affected,
+                "target_scope": target_scope,
+                "target_label": target_label,
                 "simulated": True,
             },
             ensure_ascii=False,
