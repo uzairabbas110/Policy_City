@@ -11,7 +11,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.metrics import (accuracy_score, classification_report, confusion_matrix,
                              mean_absolute_error, mean_squared_error, r2_score,
                              silhouette_score)
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -45,6 +45,12 @@ def train():
     citizens = pd.read_csv(DATA_DIR / "citizens.csv")
     scenarios = pd.read_csv(DATA_DIR / "training_scenarios.csv")
 
+    print("\nTRANSPORT DISTRIBUTION BY BUS FARE:")
+    print(pd.crosstab(
+        scenarios["policy_bus_fare"],
+        scenarios["transport_choice_after_policy"]
+    ))
+
     # Clustering: fit on citizen profiles, not repeated policy rows.
     cluster_pre = make_preprocessor(CLUSTER_NUMERIC, CLUSTER_CATEGORICAL)
     cluster_pipeline = Pipeline([
@@ -63,21 +69,71 @@ def train():
     )
     train_df = scenarios[scenarios.citizen_id.isin(train_ids)].copy()
     test_df = scenarios[scenarios.citizen_id.isin(test_ids)].copy()
+    
+    print("\nTRAINING CLASS DISTRIBUTION:")
+    print(train_df["transport_choice_after_policy"].value_counts())
+
+    print("\nTESTING CLASS DISTRIBUTION:")
+    print(test_df["transport_choice_after_policy"].value_counts())
+    
     X_train, y_train = train_df[CLASS_FEATURES], train_df["transport_choice_after_policy"]
     X_test, y_test = test_df[CLASS_FEATURES], test_df["transport_choice_after_policy"]
 
-    classifier = Pipeline([
-        ("preprocess", make_preprocessor(CLASS_NUMERIC, CLASS_CATEGORICAL)),
-        ("model", RandomForestClassifier(n_estimators=350, max_depth=14,
-                 min_samples_leaf=2, class_weight="balanced",
-                 random_state=RANDOM_STATE, n_jobs=-1))
+    classifier = Pipeline([("preprocess", make_preprocessor(CLASS_NUMERIC, CLASS_CATEGORICAL)),
+        ("model", RandomForestClassifier(
+            n_estimators=500,
+            max_depth=None,
+            min_samples_leaf=1,
+            min_samples_split=2,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
+            n_jobs=-1
+        ))
     ])
+    print("\nRUNNING GROUP CROSS-VALIDATION...")
+
+    cv = StratifiedGroupKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=RANDOM_STATE
+    )
+
+    cv_scores = []
+
+    for fold, (train_idx, val_idx) in enumerate(
+        cv.split(X_train, y_train, groups=train_df["citizen_id"]), start=1
+    ):
+        fold_model = Pipeline([
+            ("preprocess", make_preprocessor(CLASS_NUMERIC, CLASS_CATEGORICAL)),
+            ("model", RandomForestClassifier(
+                n_estimators=500,
+                max_depth=None,
+                min_samples_leaf=1,
+                min_samples_split=2,
+                class_weight="balanced",
+                random_state=RANDOM_STATE,
+                n_jobs=-1
+            ))
+        ])
+
+        fold_model.fit(X_train.iloc[train_idx], y_train.iloc[train_idx])
+
+        fold_pred = fold_model.predict(X_train.iloc[val_idx])
+
+        fold_accuracy = accuracy_score(y_train.iloc[val_idx], fold_pred)
+        cv_scores.append(fold_accuracy)
+
+        print(f"Fold {fold}: Accuracy = {fold_accuracy:.3f}")
+
+    print(f"Average CV Accuracy: {np.mean(cv_scores):.3f}")
+    cv_accuracy = float(np.mean(cv_scores))
     classifier.fit(X_train, y_train)
     class_pred = classifier.predict(X_test)
     class_metrics = {
         "accuracy": float(accuracy_score(y_test, class_pred)),
-        "classification_report": classification_report(y_test, class_pred, output_dict=True,
-                                                       zero_division=0),
+        "cross_validation_accuracy": cv_accuracy,
+        "cross_validation_fold_scores": cv_scores,
+        "classification_report": classification_report(y_test, class_pred, labels=classifier.classes_, output_dict=True, zero_division=0),
         "confusion_matrix": confusion_matrix(y_test, class_pred,
                               labels=classifier.classes_).tolist(),
         "class_labels": classifier.classes_.tolist(),
