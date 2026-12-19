@@ -25,6 +25,8 @@ class PolicyCityModels:
         self.clustering = joblib.load(required["clustering"])
         self.classifier = joblib.load(required["classifier"])
         self.regressor = joblib.load(required["regressor"])
+        self.classifier.named_steps["model"].n_jobs = 1
+        self.regressor.named_steps["model"].n_jobs = 1
 
     @staticmethod
     def _normalise_profile(citizen, bus_fare=50):
@@ -42,6 +44,12 @@ class PolicyCityModels:
         profile.setdefault("commute_distance_km", 3.0)
         profile.setdefault("commute_days_per_month", 22)
         profile.setdefault("accessibility_need", False)
+        val = profile.get("accessibility_need", False)
+        profile["accessibility_need"] = (
+                val.strip().lower() in ("true", "1", "yes")
+                if isinstance(val, str)
+                else bool(val)
+        )
         profile["policy_bus_fare"] = float(bus_fare)
         return profile
 
